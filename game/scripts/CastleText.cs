@@ -8,7 +8,8 @@ namespace Covenant.Game;
 internal static class CastleText
 {
     /// <summary>For the panel: that nobody can attack it, and what its lord still wants. Empty for all other places.</summary>
-    public static string About(PlayerView campaign, Site site)
+    /// <param name="isShort">Where there is little room. The name of the place says already that its lord lives in peace.</param>
+    public static string About(PlayerView campaign, Site site, bool isShort = false)
     {
         if (!campaign.IsAtPeace(site))
         {
@@ -17,21 +18,22 @@ internal static class CastleText
 
         IReadOnlyList<Wish> wishes = campaign.WishesOf(site, campaign.Viewer);
         return wishes.Count == 0 ? "Its lord lives in peace and asks for nothing."
-            : $"Its lord lives in peace, and joins you with the whole castle once the land around it is safe. {Done(wishes)}\n{Left(campaign, wishes)}";
+            : $"{(isShort ? "Joins you" : "Its lord lives in peace, and joins you with the whole castle")} once the land around it is safe. {Done(wishes)}\n{Left(campaign, wishes)}";
     }
 
     /// <summary>
     /// For the panel: what the lord still owes the player, and where they get it. One who serves the player also says for what else there is a reward.
     /// Empty when that is nothing.
     /// </summary>
-    public static string Rewards(PlayerView campaign, Site site)
+    /// <param name="isShort">Where there is little room.</param>
+    public static string Rewards(PlayerView campaign, Site site, bool isShort = false)
     {
         string[] done = [.. campaign.RewardsFor(campaign.Viewer).Where(reward => reward.Castle.Id == site.Id).Select(reward => reward.Lair.Name)];
         string[] open = site.Owner != campaign.Viewer || campaign.Content.Rules.Rewards is null ? []
             : [.. campaign.LandOf(site).Where(lair => campaign.PlaceOf(lair).Kind == PlaceKind.Lair && lair.Guards.Count > 0).Select(lair => lair.Name).Distinct()];
         string[] lines =
         [
-            done.Length == 0 ? string.Empty : $"Its lord has a reward for you, because you have beaten those in {string.Join(", ", done)}. An army of yours has to come here for it.",
+            done.Length == 0 ? string.Empty : isShort ? "Its lord has a reward for you." : $"Its lord has a reward for you, because you have beaten those in {string.Join(", ", done)}. An army of yours has to come here for it.",
             open.Length == 0 ? string.Empty : $"Its lord has a reward for whoever beats those in {string.Join(", ", open)}.",
         ];
         return string.Join('\n', lines.Where(line => line.Length > 0));

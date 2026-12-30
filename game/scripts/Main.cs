@@ -2944,9 +2944,9 @@ public partial class Main : Node
         RefreshPeople(site);
         RefreshDeeds(site);
 
-        // What a rogue can do or has done there needs a button or a line more, and the list above the panel has news of it. In a window
-        // lower than this there would be no room for both.
-        const int HighEnoughForDeeds = 600;
+        // What a rogue can do or has done there needs a button or a line more, and the list above the panel has news of it. A castle has much to
+        // tell as well. In a window lower than this there would be no room for both.
+        const int HighEnough = 600;
         bool hasDeeds = _deeds.Visible || campaign.IsOnWatch(site) || DeedText.AboutPlace(campaign, site, isOld: false).Any();
         _placePanel.Show(
             campaign,
@@ -2960,7 +2960,7 @@ public partial class Main : Node
 
             // The list has the same warning, and with the largest text a line more here would take its room.
             warning: isOurs && !_dialog.IsCrowded ? ServiceText.AtPlace(_session, site) : string.Empty,
-            isCrowded: _dialog.IsCrowded || (hasDeeds && GetViewport().GetVisibleRect().Size.Y < HighEnoughForDeeds));
+            isCrowded: _dialog.IsCrowded || ((hasDeeds || place.Kind == PlaceKind.Castle) && GetViewport().GetVisibleRect().Size.Y < HighEnough));
     }
 
     /// <summary>In few words, to go on after the name of a place.</summary>

@@ -729,6 +729,7 @@
     "name": "Strong castle",
     "tier": 4,
     "slots": 24,
+    "otherGuards": null,
     "home": [
       "base:heavy-infantry", "base:archer", "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer",
       "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer", "base:heavy-infantry", "base:archer",
@@ -747,6 +748,7 @@
     "name": "Great castle",
     "tier": 4,
     "slots": 28,
+    "otherGuards": null,
     "home": [
       "base:heavy-infantry", "base:archer", "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer",
       "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer", "base:heavy-infantry", "base:archer",

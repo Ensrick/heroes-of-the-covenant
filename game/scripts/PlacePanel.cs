@@ -110,6 +110,8 @@ internal sealed partial class PlacePanel : VBoxContainer
             isLair || place.Healing == 0 ? string.Empty : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.",
             place.BringsBack ? FallenText.OfPlace : string.Empty,
             isTight ? folk : string.Empty,
+            isCrowded ? CastleText.About(campaign, site) : string.Empty,
+            isCrowded ? CastleText.Rewards(campaign, site) : string.Empty,
         ];
         _name.TooltipText = string.Join('\n', explanation.Where(part => part.Length > 0));
 
@@ -132,12 +134,12 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add(HamletText.Describe(campaign, site));
         }
 
-        if (CastleText.About(campaign, site) is { Length: > 0 } lord)
+        if (CastleText.About(campaign, site, isCrowded) is { Length: > 0 } lord)
         {
             lines.Add(lord);
         }
 
-        if (CastleText.Rewards(campaign, site) is { Length: > 0 } rewards)
+        if (CastleText.Rewards(campaign, site, isCrowded) is { Length: > 0 } rewards)
         {
             lines.Add(rewards);
         }

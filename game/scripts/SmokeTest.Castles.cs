@@ -62,7 +62,7 @@ internal sealed partial class SmokeTest
             army.Position = campaign.Map.Grid.Offset(castle.Position, new GridPoint(-3, 0));
         });
         await ClickOn(castle.Position);
-        Check(main.PlacePanel.Words.Contains("Its lord has a reward for you, because you have beaten those in Bandit camp.", StringComparison.Ordinal), $"the panel says that a reward waits, not \"{main.PlacePanel.Words}\"");
+        Check(main.PlacePanel.Words.Contains("Its lord has a reward for you", StringComparison.Ordinal), $"the panel says that a reward waits, not \"{main.PlacePanel.Words}\"");
         Check(RowOf("A reward waits: Castle") is not null, $"so does the list, not only {RowsInTheList()}");
         await Photograph($"{pictures}castle-owes-a-reward");
         await ClickOnArmy(army.Position);
