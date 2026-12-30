@@ -133,13 +133,13 @@ internal sealed class BeginnerReport(GameContent content, int games)
         WarRecord war = new(content, state.Players.Count);
         GrowthRecord growth = new(campaign);
         VisitorRecord visitors = new(campaign);
-        Beginner beginner = new(campaign, player: 0, habits, Resolve) { Hired = visitors.Hire };
+        Beginner beginner = new(campaign, player: 0, habits, Resolve) { Hired = price => visitors.Hire(campaign.State.Turn, price) };
         Site capital = state.Sites.First(site => site.Owner == 1);
         int told = 0;
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             war.Watch(campaign);
-            growth.Watch();
+            growth.Watch(campaign);
             if (knows is { } every && campaign.IsHumanTurn && (told == 0 || state.Turn >= told + every) && capital.Owner == 1)
             {
                 // By the same road as from travellers, so whoever hides there stays hidden.
@@ -147,7 +147,7 @@ internal sealed class BeginnerReport(GameContent content, int games)
                 campaign.Hear(player: 0, new SeenSite(state.Turn, capital.AsSeen()), campaign.ArmyAt(capital.Position) is { Owner: 1 } army && !campaign.Hides(army.Squads) ? army : null);
             }
 
-            visitors.Watch(memory);
+            visitors.Watch(campaign, memory);
             if (campaign.IsHumanAttacked)
             {
                 Resolve();
@@ -155,12 +155,12 @@ internal sealed class BeginnerReport(GameContent content, int games)
             else if (campaign.IsHumanTurn)
             {
                 beginner.PlayTurn();
-                visitors.Watch(beginner.Events);
+                visitors.Watch(campaign, beginner.Events);
                 beginner.Events.Clear();
             }
             else
             {
-                visitors.Watch(CampaignAi.Step(campaign));
+                visitors.Watch(campaign, CampaignAi.Step(campaign));
             }
         }
 
