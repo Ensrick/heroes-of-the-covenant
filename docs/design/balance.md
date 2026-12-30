@@ -2687,6 +2687,51 @@ CI prints both tables for every pull request, and the one with [cultures and rac
 games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100. With changes
 like `only=none,building` it plays only the rows that have one of these words, which takes less time.
 
+### What units do for their gold in whole games
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- units 150 80 2
+dotnet run --project src/Covenant.Cli -c Release -- units 80 80 2 without=lion,rogue
+```
+
+[Prices are measured](#measured-prices) in battles, but in a whole game somebody has to pay for a squad, bring it to a
+battle and get it home again. So one of two computers never pays for a kind of unit, not even for a mercenary, and the
+other one plays as usual. Both play each of 80 random worlds from either side, with [castles](world.md#castles) and up to
+turn 80. Of the 160 games for each row 126 to 144 were won. Without any difference it would be half of them, and chance
+alone is good for 8 or 9 points up or down.
+
+| Never pays for | wins, of 100 | what the other one spends on it |
+|---|---|---|
+| light infantry | 53 | 3.5% |
+| light and heavy infantry | 55 | 4.6% |
+| archers | 46 | 3.9% |
+| armoured archers | 50 | 0.9% |
+| skirmishers | 52 | 1.6% |
+| all three kinds of riders | 50 | 2.4% |
+| goblins | 50 | 15.4% |
+| wolf riders | 43 | 11.3% |
+| wolves | 53 | 4.4% |
+| bandits | 53 | 4.5% |
+| outlaw archers | 56 | 3.7% |
+| lions | 51 | 10.1% |
+| marble guardians | 48 | 5.4% |
+| unicorns | 50 | 2.8% |
+| warriors | **37** | 7.1% |
+| rogues | **39** | 7.3% |
+| mages | **36** | 6.7% |
+
+- No troops and no creatures here are too cheap or too dear by more than chance allows. Wolf riders are the closest to it,
+  and of 14 such rows one will often be as far off without any reason.
+- Heroes are worth much more than their price, each kind of them, which [was known](#what-heroes-are-worth-in-a-campaign).
+  That waits for the designer.
+- **What this does not tell**: a computer draws its recruits by lot, so it spends little on what needs a costly building
+  first. Heavy infantry was 0.7% of the gold for squads in 150 games, and heavy cavalry 0.4%. Nobody can say from
+  so few of them what they are worth in a game.
+
+The first form of the report lists what each kind does and loses in battle, as a share of what it is worth, and whether
+winners pay for more of it than losers. Whoever shoots or stands behind others loses less, so it only helps to compare
+those who fight in the same way.
+
 ## Mercenaries and merchants
 
 ```
