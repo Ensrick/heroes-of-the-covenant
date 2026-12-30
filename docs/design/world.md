@@ -669,7 +669,7 @@ The numbers and the types are `captives` in `content/base/rules.json`.
   or join.
 - Those who have fallen come back one after the other, every 2 turns. When somebody else takes the castle, the riders are
   gone, and the new owner gets the first of their own after 5 turns.
-- Marauders raid from their castles from turn 12 on. Every turn the chance is 1 in 20 for each castle that at most six
+- Marauders raid from their castles from turn 12 on. Every turn the chance is 1 in 10 for each castle that at most six
   squads set out, as long as no others from there are outside. They go to the closest hamlet or village of any player that
   they can beat, if there is one within five days' march, and leave those alone that have been razed. The garrison of the
   castle stays there.

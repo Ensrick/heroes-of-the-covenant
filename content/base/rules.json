@@ -271,7 +271,7 @@
   },
   "raids": {
     "from": 12,
-    "odds": 500,
+    "odds": 1000,
     "squads": 6,
     "range": 3000,
     "takenTurns": 5,
