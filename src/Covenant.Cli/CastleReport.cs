@@ -40,15 +40,39 @@ internal sealed class CastleReport(GameContent content, int games, int turns)
         HashSet<string> joined = [];
         List<(int, int, int)> days = [];
         (double longest, double all, int count) = (0, 0, 0);
+        List<(double Thinks, double Does, string What)> steps = [];
         while (campaign.State.Winner is null && campaign.State.Turn <= turns)
         {
             int turn = campaign.State.Turn;
             Stopwatch watch = Stopwatch.StartNew();
-            joined.UnionWith(CampaignAi.PlayTurn(campaign).OfType<CastleJoined>().Select(castle => castle.Site));
+            int player = campaign.State.ActivePlayer;
+            while (campaign.State.Winner is null && campaign.State.ActivePlayer == player)
+            {
+                double begun = watch.Elapsed.TotalMilliseconds;
+                CampaignCommand command = CampaignAi.Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player));
+                double decided = watch.Elapsed.TotalMilliseconds;
+                CommandResult result = campaign.Execute(command);
+                IReadOnlyList<CampaignEvent> events = result.IsDone ? result.Events : campaign.Execute(new EndTurn()).Events;
+                double done = watch.Elapsed.TotalMilliseconds;
+                joined.UnionWith(events.OfType<CastleJoined>().Select(castle => castle.Site));
+                string what = events.OfType<BattleResolved>().FirstOrDefault() is { } battle
+                    ? $"battle of {battle.Attacking.Squads} squads against {battle.Defending.Squads} at {campaign.SiteAt(battle.Target)?.Place ?? "nowhere"}" : command.GetType().Name;
+                steps.Add((decided - begun, done - decided, $"turn {turn}, player {player}: {what}"));
+            }
+
             (longest, all, count) = (Math.Max(longest, watch.Elapsed.TotalMilliseconds), all + watch.Elapsed.TotalMilliseconds, count + 1);
             if (campaign.State.Turn > turn && turn % Step == 0)
             {
                 days.Add((joined.Count, castles.Except(peaceful).Count(castle => castle.Owner != Player.Nobody), campaign.State.Players.Count(player => !player.IsDefeated)));
+            }
+        }
+
+        lock (content)
+        {
+            Console.WriteLine($"{players} players, seed {seed}, up to turn {campaign.State.Turn}: {steps.Count} steps, {steps.Sum(step => step.Thinks) / 1000:F0} s thinking and {steps.Sum(step => step.Does) / 1000:F0} s doing. Over 1 s: {steps.Count(step => step.Thinks + step.Does > 1000)}, over 5 s: {steps.Count(step => step.Thinks + step.Does > 5000)}. Armies: {string.Join(", ", campaign.State.Armies.Where(army => army.Owner != Player.Nobody).Select(army => army.Squads.Count).OrderDescending().Take(6))}");
+            foreach ((double thinks, double does, string what) in steps.OrderByDescending(step => step.Thinks + step.Does).Take(5))
+            {
+                Console.WriteLine($"    {thinks,8:F0} + {does,8:F0} ms  {what}");
             }
         }
 
