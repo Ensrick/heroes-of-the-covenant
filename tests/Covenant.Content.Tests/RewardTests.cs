@@ -120,7 +120,7 @@ public class RewardTests
     public void What_a_lord_owes_is_still_known_in_a_saved_game()
     {
         GameContent content = With(setOdds: 0);
-        Campaign campaign = Start(content);
+        Campaign campaign = Land.StartCampaign(content, 1, humanStart: 0);
         Clear(campaign);
         string file = Path.Combine(Directory.CreateTempSubdirectory("covenant-reward-").FullName, "reward.json");
         SaveFile.Write(file, Land, campaign.State);
@@ -147,7 +147,7 @@ public class RewardTests
         Assert.Equal((0, "refusal.cannot-grow"), (campaign.State.Players[0].Gold, campaign.Execute(new GrowSettlement(Castle)).Refusal));
         Assert.Equal(growth.Price, campaign.RefundFor(castle.UnderWay.Single()));
 
-        int before = castle.Home.Count;
+        (FactionDef? people, int before) = (castle.People, castle.Home.Count);
         for (int turn = 0; turn < growth.Turns; turn++)
         {
             Assert.Equal("base:castle", castle.Place);
@@ -155,7 +155,7 @@ public class RewardTests
         }
 
         PlaceDef larger = Content.Places[growth.Into];
-        Assert.Equal((larger.Id, null), (castle.Place, castle.People));
+        Assert.Equal((larger.Id, people), (castle.Place, castle.People));
         Assert.True(larger.Home!.Count > before);
         while (campaign.State.Turn < 60)
         {

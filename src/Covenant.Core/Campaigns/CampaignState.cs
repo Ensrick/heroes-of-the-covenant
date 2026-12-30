@@ -851,7 +851,7 @@ public sealed class Site
     /// <summary>The player who has lost it last, or null. Their castle sends its riders to win it back. Nobody else knows.</summary>
     public int? TakenFrom { get; set; }
 
-    /// <summary>The turn in which its owner has conquered it, as long as they can still pillage or raze it. Null once that turn is over.</summary>
+    /// <summary>The turn in which its owner has conquered it, as long as they can still pillage or raze it. Null once that turn is over. Nobody else remembers it.</summary>
     public int? TakenOn { get; set; }
 
     /// <summary>Who besieges this castle right now, or null. Everybody can see that.</summary>
@@ -893,7 +893,6 @@ public sealed class Site
         IsRobbed = IsRobbed,
         Rests = Rests,
         Ruins = Ruins,
-        TakenOn = TakenOn,
         Siege = Siege,
         Guards = [.. Guards.Select(squad => squad.AsSeen())],
         Home = [.. Home.Select(squad => squad.AsSeen())],
