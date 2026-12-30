@@ -329,6 +329,17 @@ internal static class ContentChecks
         .. InRange("rules", "wild.roam", rules.Wild.Roam, Torus.StraightStep, 40 * Torus.StraightStep),
         .. InRange("rules", "wild.artifactTier", rules.Wild.ArtifactTier, 1, 10),
         .. InRange("rules", "wild.squadsPerTier", rules.Wild.SquadsPerTier, 0, MapFile.MostGuards / (PlaceDef.HighestTier - 1)),
+        .. rules.Raids is not { } raids ? (string[])[] :
+        [
+            .. InRange("rules", "raids.from", raids.From, 1, 10_000),
+            .. InRange("rules", "raids.odds", raids.Odds, 0, FixedMath.Whole),
+            .. InRange("rules", "raids.squads", raids.Squads, 1, MapFile.MostGuards),
+            .. InRange("rules", "raids.range", raids.Range, 0, 100_000),
+            .. InRange("rules", "raids.takenTurns", raids.TakenTurns, 0, 1000),
+            .. InRange("rules", "raids.pillagedTurns", raids.PillagedTurns, 1, raids.RazedTurns),
+            .. InRange("rules", "raids.razedTurns", raids.RazedTurns, raids.PillagedTurns, 1000),
+            .. InRange("rules", "raids.razeOdds", raids.RazeOdds, 0, FixedMath.Whole),
+        ],
         .. InRange("rules", "sight.army", rules.Sight.Army, 4 * Torus.StraightStep, MostSight),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 200 * Torus.StraightStep),
         .. InRange("rules", "sight.smallest", rules.Sight.Smallest, CampaignView.SmallestVisibility, MostSight),

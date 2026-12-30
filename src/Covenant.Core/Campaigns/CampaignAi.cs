@@ -15,7 +15,7 @@ public static class CampaignAi
     private const int MostPlans = 8;
 
     /// <summary>How many tiles an army marches before the computer thinks again, so that whatever it meets can change the plan.</summary>
-    private const int TilesAtATime = 2;
+    internal const int TilesAtATime = 2;
 
     /// <summary>
     /// Whether it is up to the computer to go on. A human may have something to do first: a turn of their own, an attack to
@@ -114,7 +114,7 @@ public static class CampaignAi
             }
         }
 
-        else if (campaign is Campaign truth && Sallies.Choose(truth) is { } sally)
+        else if (campaign is Campaign truth && (Sallies.Choose(truth) ?? Raids.Choose(truth)) is { } sally)
         {
             return sally;
         }

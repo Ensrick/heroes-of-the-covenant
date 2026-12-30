@@ -248,6 +248,8 @@ public sealed class CampaignState
         if (army.Castle is not null)
         {
             hash.Add(army.Castle);
+            hash.Add(army.Booty);
+            hash.Add(army.IsGoingHome ? 1 : 0);
         }
     }
 
@@ -302,6 +304,12 @@ public sealed class CampaignState
         if (site.Castle is not null)
         {
             hash.Add(site.TakenFrom ?? -1);
+        }
+
+        if (site.Ruins > 0)
+        {
+            hash.Add(nameof(site.Ruins));
+            hash.Add(site.Ruins);
         }
 
         // Only where somebody has done so, so that all others have the same state as before anybody could.
@@ -693,14 +701,20 @@ public sealed class Army
     /// </summary>
     public string? Folk { get; init; }
 
-    /// <summary>The id of the castle whose <see cref="Site.Riders"/> these are. Null for everybody else.</summary>
+    /// <summary>The id of the castle whose <see cref="Site.Riders"/> these are, or from which they have set out to raid. Null for everybody else.</summary>
     public string? Castle { get; init; }
+
+    /// <summary>Gold that raiders carry home. Whoever beats them gets it.</summary>
+    public int Booty { get; set; }
+
+    /// <summary>Whether raiders have done what they came for, or found nothing.</summary>
+    public bool IsGoingHome { get; set; }
 
     /// <summary>Whether a player, or nobody, commands and feeds it. Those who ride out of a castle fight for its owner, but take no orders and cost nothing.</summary>
     public bool Obeys(int player) => Owner == player && Castle is null;
 
     /// <summary>What it is like right now, for those who remember it later.</summary>
-    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Folk = Folk, Castle = Castle, Squads = [.. Squads.Select(squad => squad.AsSeen())] };
+    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Folk = Folk, Castle = Castle, Booty = Booty, IsGoingHome = IsGoingHome, Squads = [.. Squads.Select(squad => squad.AsSeen())] };
 }
 
 public sealed class Site
@@ -777,6 +791,12 @@ public sealed class Site
     /// <summary>How often the place still pays nothing but food, because somebody has damaged it.</summary>
     public int Rests { get; set; }
 
+    /// <summary>The same after somebody has pillaged or razed it. That stays as it is when somebody else takes the place.</summary>
+    public int Ruins { get; set; }
+
+    /// <summary>Whether it pays nothing but food at the moment, whoever has done that.</summary>
+    internal bool IsDamaged => Rests > 0 || Ruins > 0;
+
     /// <summary>Whether nobody joins and nothing is built here in this turn of its owner, because it is damaged. Others only see that it is.</summary>
     public bool IsResting { get; set; }
 
@@ -838,6 +858,7 @@ public sealed class Site
         WatchUntil = WatchUntil,
         IsRobbed = IsRobbed,
         Rests = Rests,
+        Ruins = Ruins,
         Guards = [.. Guards.Select(squad => squad.AsSeen())],
         Home = [.. Home.Select(squad => squad.AsSeen())],
         Riders = [.. Riders.Select(squad => squad.AsSeen())],

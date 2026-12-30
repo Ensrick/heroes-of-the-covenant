@@ -268,5 +268,15 @@
     "lairMost": 60,
     "strongLair": 3,
     "easierAt": [3, 5]
+  },
+  "raids": {
+    "from": 12,
+    "odds": 1000,
+    "squads": 6,
+    "range": 3000,
+    "takenTurns": 5,
+    "pillagedTurns": 4,
+    "razedTurns": 20,
+    "razeOdds": 5000
   }
 }

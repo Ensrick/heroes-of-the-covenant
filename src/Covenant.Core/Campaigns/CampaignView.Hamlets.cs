@@ -19,7 +19,7 @@ public partial class CampaignView
 
     /// <summary>What a settlement makes out of the raw goods of a hamlet every turn, unless the difficulty changes it for its owner.</summary>
     /// <param name="market">See <see cref="MarketOf(Site)"/>. Without one nothing comes of them.</param>
-    public (int Income, Goods Yields) WorkedUp(Site hamlet, Site? market) => market is null ? default : LeftAt(market, WorkedUp(PlaceOf(hamlet).Raw, [.. BuildingsAt(market)]));
+    public (int Income, Goods Yields) WorkedUp(Site hamlet, Site? market) => market is null || hamlet.Ruins > 0 ? default : LeftAt(market, WorkedUp(PlaceOf(hamlet).Raw, [.. BuildingsAt(market)]));
 
     /// <summary>
     /// What becomes of the raw goods of a hamlet every turn for a player who holds it: its owner, or somebody who thinks about taking it. For

@@ -44,9 +44,11 @@ public sealed partial class Campaign
         }
     }
 
+    /// <summary>Raiders are home when they get there as well. What they bring lies in the castle, for whoever takes it.</summary>
     private void GoInside(Army riders, Site castle)
     {
-        castle.Riders.AddRange(riders.Squads);
+        castle.Loot += riders.Booty;
+        castle.Riders.AddRange(riders.Owner == Player.Nobody ? [] : riders.Squads);
         State.Armies.Remove(riders);
     }
 
@@ -106,14 +108,9 @@ public sealed partial class Campaign
         }
     }
 
-    /// <summary>Whoever rode for the last owner is gone, wherever they are. Others come to the new one later.</summary>
+    /// <summary>Whoever rode for the last owner is gone, wherever they are, and so are raiders without a home. Others come to the new one later.</summary>
     private void LoseRiders(Site castle)
     {
-        if (castle.RidersBack is null)
-        {
-            return;
-        }
-
         castle.Riders.Clear();
         if (RidersOutside(castle) is { } riders)
         {
@@ -121,6 +118,6 @@ public sealed partial class Campaign
             _events.Add(new ArmyDestroyed(riders.Id));
         }
 
-        castle.RidersBack = State.Turn + Content.Rules.Garrisons.HomeNewOwner;
+        castle.RidersBack = castle.RidersBack is null ? null : State.Turn + Content.Rules.Garrisons.HomeNewOwner;
     }
 }

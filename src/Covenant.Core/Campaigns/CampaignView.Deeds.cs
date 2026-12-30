@@ -53,7 +53,7 @@ public partial class CampaignView
     public int WatchedUntil(Site site) => site.Owner == Player.Nobody ? site.WatchUntil : State.Players[site.Owner].WatchUntil;
 
     /// <summary>For how many more turns of its owner a place is damaged, with the one that they play now. 0 for a place that is not.</summary>
-    public int DamagedFor(Site site) => site.Rests + (site.IsResting && State.ActivePlayer == site.Owner ? 1 : 0);
+    public int DamagedFor(Site site) => Math.Max(site.Rests, site.Ruins) + (site.IsResting && State.ActivePlayer == site.Owner ? 1 : 0);
 
     /// <summary>
     /// What the champions of a player who are close enough could do at a place, those with the best odds first. Offers that they
@@ -124,5 +124,5 @@ public partial class CampaignView
     private (int Income, Goods Yields) MadeBy(Site site) => LeftAt(site, (PlaceOf(site).Income, PlaceOf(site).Yields));
 
     /// <summary>What is left of something that is made at a place, if the place is damaged: only the food.</summary>
-    private static (int Income, Goods Yields) LeftAt(Site site, (int Income, Goods Yields) made) => site.Rests > 0 ? (0, new Goods(Food: made.Yields.Food)) : made;
+    private static (int Income, Goods Yields) LeftAt(Site site, (int Income, Goods Yields) made) => site.IsDamaged ? (0, new Goods(Food: made.Yields.Food)) : made;
 }

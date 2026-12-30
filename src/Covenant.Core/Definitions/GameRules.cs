@@ -103,6 +103,9 @@ public sealed record GameRules
     /// <summary>In a pack that says nothing about it, nobody steals or sabotages, and no ability may be for that.</summary>
     public DeedRules? Deeds { get; init; }
 
+    /// <summary>In a pack that says nothing about it, nobody sets out from the castles of marauders to raid.</summary>
+    public RaidRules? Raids { get; init; }
+
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
@@ -321,6 +324,17 @@ public sealed record WildRules(
     /// <summary>How many squads of creatures come together in a lair as time goes by: what its tier brings, but no more than it has room for. A map can put more of them there from the beginning.</summary>
     public int RoomIn(PlaceDef lair) => Math.Min(SquadsPerTier * (lair.Tier - 1), lair.Most ?? int.MaxValue);
 }
+
+/// <summary>How marauders raid the hamlets and villages of players from the castles that they hold.</summary>
+/// <param name="From">The first turn on which anybody sets out.</param>
+/// <param name="Odds">The chance that they do so, for every castle and turn. Nobody follows as long as others of the same castle are outside.</param>
+/// <param name="Squads">How many squads ride together, at most.</param>
+/// <param name="Range">The longest way to a goal, in movement points.</param>
+/// <param name="TakenTurns">What they take from a place is what it brings its owner in so many turns, if the owner has that much. Goods are worth one gold each.</param>
+/// <param name="PillagedTurns">For how many turns a pillaged place brings nothing but its food.</param>
+/// <param name="RazedTurns">The same for one that they have razed.</param>
+/// <param name="RazeOdds">The chance that they raze a place where nothing is left to take, because it has been pillaged already.</param>
+public sealed record RaidRules(int From, int Odds, int Squads, int Range, int TakenTurns, int PillagedTurns, int RazedTurns, int RazeOdds);
 
 /// <param name="Distance">Where it begins, in movement points over open ground.</param>
 public sealed record LevelRange(int Distance, int Lowest, int Highest);

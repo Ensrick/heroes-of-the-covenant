@@ -404,6 +404,12 @@ public sealed record DeedDone(int Player, int Squad, string Unit, string Ability
 /// <summary>A lair has sent out creatures that roam the world.</summary>
 public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;
 
+/// <summary>Raiders have pillaged or razed a place, and are on their way home.</summary>
+/// <param name="Victim">Its owner, who still holds it.</param>
+/// <param name="Gold">What they have taken.</param>
+/// <param name="Turns">For how many turns the place brings nothing now.</param>
+public sealed record PlaceRaided(string Site, int Victim, int Gold, bool IsRazed, int Turns) : CampaignEvent;
+
 /// <summary>New creatures have moved into a lair that had been cleared.</summary>
 /// <param name="From">Whoever had cleared it, or <see cref="Player.Nobody"/>.</param>
 public sealed record LairFilled(string Site, int From) : CampaignEvent;

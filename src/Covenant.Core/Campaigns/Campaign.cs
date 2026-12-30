@@ -328,9 +328,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 CheckDefeats();
             }
 
-            if (State.Winner is not null || FindArmy(army.Id) is null)
+            if (State.Winner is not null || FindArmy(army.Id) is null || (isConquest && army.IsGoingHome))
             {
-                // It was the last town of the last rival, or creatures have settled there.
+                // It was the last town of the last rival, or creatures have settled there, or raiders have done what they came for.
                 return false;
             }
 
@@ -398,6 +398,12 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         bool isLair = PlaceOf(site).Kind == PlaceKind.Lair;
+        if (army is { Owner: Player.Nobody, Castle: not null })
+        {
+            Raid(army, site);
+            return 0;
+        }
+
         if (army.Owner == Player.Nobody)
         {
             if (!isLair)
@@ -661,6 +667,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             Defending = defending.After(fought.Skip(attacking.Squads)),
             Learned = learned,
         });
+        if (attacker.Squads.Count == 0)
+        {
+            TakeFromRaiders(attacker, defender, defendingArmy);
+        }
+
         RemoveIfEmpty(attacker);
         RemoveIfEmpty(defendingArmy);
         if (attacker is { Castle: null, Squads.Count: > 0 } && State.Armies.Find(army => army != attacker && army.Position == attacker.Position) is { } others)
@@ -695,10 +706,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             }
         }
 
+        int carried = defendingArmy is { Squads.Count: 0 } ? TakeFromRaiders(defendingArmy, attacker.Owner, attacker) : 0;
         RemoveIfEmpty(defendingArmy);
         _events.Add(new ArmyMoved(attacker.Id, attacker.Position, target));
         attacker.Position = target;
-        return Occupy(attacker);
+        return carried + Occupy(attacker);
 
         // Whoever has nowhere to go is lost, even if they left the field alive.
         static void Lose(List<Squad>? squads)
@@ -935,8 +947,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             Heal(squad, Content.Rules.HealingPerTurn);
         }
 
+        Repair(Player.Nobody);
         Wild.GrowStronger(this);
         Wild.StirLairs(this, _events);
+        Raids.SetOut(this, _events);
     }
 
     /// <summary>The armies of a player can march again, and flee again.</summary>
@@ -986,7 +1000,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
         {
             site.Recruited = 0;
-            site.IsResting = site.Rests > 0;
+            site.IsResting = site.IsDamaged;
         }
 
         Player player = State.Players[active];

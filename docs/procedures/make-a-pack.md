@@ -244,6 +244,8 @@ have it:
 - `kind` is `deed` for what a champion does at places of others when the player sends them, and `deed` says what it is,
   `steal` or `sabotage`. How close they have to be, how likely it works and what comes of it is in `deeds` of
   `rules.json`, see [Deeds of rogues](../design/world.md#deeds-of-rogues). Without that, a pack cannot have any.
+- `raids` of `rules.json` says when marauders set out from their castles, how many, what they take and for how long a place
+  suffers from it, see [Castles](../design/world.md#castles). Without that, nobody raids.
 
 To give an ability of the open set to a unit of your own, copy its whole record, keep the id and add the unit.
 

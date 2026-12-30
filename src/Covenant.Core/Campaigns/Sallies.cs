@@ -9,9 +9,6 @@ namespace Covenant.Core.Campaigns;
 /// </summary>
 internal static class Sallies
 {
-    /// <summary>How many tiles they go before they look around again.</summary>
-    private const int TilesAtATime = 2;
-
     /// <returns>The next command of any of them, or null when all of them are done. Every step costs movement, so that always comes.</returns>
     public static CampaignCommand? Choose(Campaign campaign) => campaign.State.Sites
         .Where(site => site is { RidersBack: not null, Owner: not Player.Nobody })
@@ -40,7 +37,7 @@ internal static class Sallies
         }
 
         List<GridPoint> way = [.. plan.Path.Steps.Take(plan.ReachableSteps).Select(step => step.Point)];
-        int stop = way.FindIndex(Math.Min(TilesAtATime, way.Count) - 1, tile => campaign.ArmyAt(tile) is null);
+        int stop = way.FindIndex(Math.Min(CampaignAi.TilesAtATime, way.Count) - 1, tile => campaign.ArmyAt(tile) is null);
         GridPoint to = stop < 0 ? way[^1] : way[stop];
         return outside is null ? new RideOut(castle.Id, to) : new MoveArmy(outside.Id, to);
     }

@@ -2381,6 +2381,9 @@ public partial class Main : Node
             case DeedDone done when done.Victim == _session.HumanPlayer:
                 _news.Add(NewsOf(done, SiteNamed(done.Site)));
                 break;
+            case PlaceRaided raided when raided.Victim == _session.HumanPlayer:
+                _news.Add(NewsOf(raided, SiteNamed(raided.Site)));
+                break;
             case TravellerArrived arrived when arrived.Player == _session.HumanPlayer:
                 // Only the owner of the place hears of them. It is theirs, unless they have lost it since.
                 Site? visited = _session.View.State.Sites.Find(site => site.Id == arrived.Site);
