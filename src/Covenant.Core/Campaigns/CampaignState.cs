@@ -119,7 +119,13 @@ public sealed class CampaignState
             }
 
             hash.Add(player.WatchUntil);
-            player.Cleared.ForEach(hash.Add);
+
+            // Only castles ask for it, so a world without any has the same state as before there were some.
+            if (Sites.Exists(site => site.Castle is not null))
+            {
+                player.Cleared.ForEach(hash.Add);
+            }
+
             foreach (NewSet set in player.NewSets)
             {
                 hash.Add(set.Squad);

@@ -46,7 +46,7 @@ public class RiderTests
     public void They_leave_alone_who_is_too_strong_or_too_far_away()
     {
         Campaign strong = Start();
-        Put(strong, new GridPoint(18, 4), [.. Enumerable.Repeat("base:cave-troll", 12)]);
+        Put(strong, new GridPoint(18, 4), Player.Nobody, level: 9, [.. Enumerable.Repeat("base:cave-troll", 12)]);
         Night(strong);
         Assert.Equal(6, Find(strong, Castle).Riders.Count);
 
@@ -125,7 +125,7 @@ public class RiderTests
         Site castle = Find(campaign, Castle);
         Army riders = SendOut(campaign);
         castle.Home.Clear();
-        Army enemy = Put(campaign, new GridPoint(13, 4), 1, "base:cave-troll");
+        Army enemy = Put(campaign, new GridPoint(13, 4), 1, level: 1, "base:cave-troll");
         campaign.State.ActivePlayer = 1;
         Assert.True(campaign.Execute(new MoveArmy(enemy.Id, castle.Position)).IsDone);
         Assert.Equal((1, 0), (castle.Owner, castle.TakenFrom));
@@ -142,7 +142,7 @@ public class RiderTests
     [Fact]
     public void A_saved_game_knows_who_is_outside()
     {
-        Campaign campaign = Start();
+        Campaign campaign = Start(humanStart: 0);
         Army riders = SendOut(campaign);
         string file = Path.Combine(Path.GetTempPath(), $"covenant-riders-{Guid.NewGuid()}.json");
         try
@@ -162,9 +162,9 @@ public class RiderTests
     }
 
     /// <summary>The first player holds the castle, the village and the mine, and everybody of the castle is there.</summary>
-    private static Campaign Start()
+    private static Campaign Start(int? humanStart = null)
     {
-        Campaign campaign = Land.StartCampaign(Content, 1, humanStart: null);
+        Campaign campaign = Land.StartCampaign(Content, 1, humanStart);
         foreach (string id in (string[])[Village, "mine", Castle])
         {
             Site site = Find(campaign, id);
@@ -182,11 +182,11 @@ public class RiderTests
 
     private static Site Find(CampaignView campaign, string id) => campaign.State.Sites.Single(site => site.Id == id);
 
-    private static Army Put(Campaign campaign, GridPoint tile, params string[] units) => Put(campaign, tile, Player.Nobody, units);
+    private static Army Put(Campaign campaign, GridPoint tile, params string[] units) => Put(campaign, tile, Player.Nobody, level: 1, units);
 
-    private static Army Put(Campaign campaign, GridPoint tile, int owner, params string[] units)
+    private static Army Put(Campaign campaign, GridPoint tile, int owner, int level, params string[] units)
     {
-        Army army = new() { Id = campaign.State.TakeId(), Owner = owner, Position = tile, Squads = [.. units.Select(unit => Squad.Fresh(Content, campaign.State.TakeId(), unit, level: 1))] };
+        Army army = new() { Id = campaign.State.TakeId(), Owner = owner, Position = tile, Squads = [.. units.Select(unit => Squad.Fresh(Content, campaign.State.TakeId(), unit, level))] };
         campaign.State.Armies.Add(army);
         return army;
     }
