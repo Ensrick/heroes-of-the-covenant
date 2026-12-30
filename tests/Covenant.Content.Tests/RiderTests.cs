@@ -51,7 +51,7 @@ public class RiderTests
         Assert.Equal(6, Find(strong, Castle).Riders.Count);
 
         Campaign far = Start();
-        Put(far, new GridPoint(12, 24), "base:goblin");
+        Put(far, new GridPoint(12, 24), 1, level: 1, "base:goblin");
         Night(far);
         Assert.Equal(6, Find(far, Castle).Riders.Count);
     }

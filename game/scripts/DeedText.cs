@@ -80,6 +80,13 @@ internal static class DeedText
     public static string WhatHelps(DeedRules rules) =>
         $"Whoever did it cannot walk on before their next turn, and is still within {EffectText.Distance(rules.Reach)} of it. Guards who are hard to see make it harder the next time.";
 
+    /// <summary>For the button that pillages or razes a place: what it brings, and in the second line for how long the place suffers from it.</summary>
+    public static string Way(string name, int gold, int turns) => $"{name}{(gold > 0 ? $": {EffectText.Gold(gold)} gold" : string.Empty)}\n{Turns(turns)} to repair";
+
+    /// <summary>What has come of it.</summary>
+    public static string Report(PlaceSacked sacked, string place) =>
+        $"You have {(sacked.IsRazed ? "razed" : "pillaged")} {place}{(sacked.Gold > 0 ? $" and taken {EffectText.Gold(sacked.Gold)} gold" : string.Empty)}. It takes {Turns(sacked.Turns)} to repair it.";
+
     /// <summary>What the owner of a place hears of raiders, in the same three parts.</summary>
     public static (string Text, string Detail, string Whole) News(PlaceRaided raided, string place)
     {

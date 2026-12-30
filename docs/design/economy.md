@@ -250,6 +250,8 @@ The numbers are in `content/base/places.json`: `raw`, `beside` and `pull`. What 
 
 ## Plunder
 
+What is built so far is simpler, and the same for raiders and conquerors: see [Castles](world.md#castles).
+
 **Decided, not built yet**
 
 - Whoever takes a town can plunder it. You choose what to take from the trades that are there, even from one that uses

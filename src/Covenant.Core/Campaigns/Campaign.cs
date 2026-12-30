@@ -93,6 +93,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             {
                 MoveArmy move => Move(move),
                 RideOut order => Send(order),
+                SackPlace order => Sack(order),
                 ArrangeArmy order => Arrange(order),
                 RecruitSquad order => Recruit(order),
                 ConstructBuilding order => Construct(order),
@@ -434,6 +435,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         int loser = site.Owner;
         ChangeOwner(site, army.Owner);
         Scatter(site, loser);
+        site.TakenOn = State.ActivePlayer == army.Owner ? State.Turn : null;
         return loot;
     }
 
@@ -448,6 +450,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         ForgetDeeds(site);
         site.Settled = 0;
         site.KeepsEveryone = false;
+        site.TakenOn = null;
         site.Vision = null;
         site.Work.Clear();
         PassOnWorks(site);
@@ -906,6 +909,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             AdoptStrangers(State.ActivePlayer);
         }
 
+        State.Sites.ForEach(site => site.TakenOn = null);
         int next = State.ActivePlayer + 1;
         while (next < State.Players.Count && State.Players[next].IsDefeated)
         {

@@ -275,7 +275,7 @@
     "squads": 6,
     "range": 3000,
     "takenTurns": 5,
-    "pillagedTurns": 4,
+    "pillagedTurns": 8,
     "razedTurns": 20,
     "razeOdds": 5000
   }

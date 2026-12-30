@@ -64,8 +64,13 @@ internal sealed partial class SmokeTest
         Check(RowOf(Goal)!.Hint.Contains("1 of 2 done.\nStill to do: take Village.", StringComparison.Ordinal), $"what is done is not to do any more: \"{RowOf(Goal)!.Hint}\"");
         await ClickOnArmy(army.Position);
         await SendTo(village.Position);
-        await WaitUntil(() => castle.Owner == session.HumanPlayer);
+        await WaitUntil(() => castle.Owner == session.HumanPlayer && main.Dialog.Visible);
         Check(main.Message.Contains("The land around Castle is safe. Its lord joins you with everybody who defends it.", StringComparison.Ordinal), $"the top line says who joins, not \"{main.Message}\"");
+        Check(ButtonsNamed("Keep").Any() && main.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<Button>().Any(button => button.Text.StartsWith("Raze", StringComparison.Ordinal)),
+            "whoever takes a village can keep it or raze it");
+        await Photograph($"{pictures}village-taken");
+        await Choose("Keep");
+        Check(village.Ruins == 0, "whoever keeps a village leaves it as it is");
         Check(RowOf(Goal) is null, "nothing is left to do for this lord");
         await ClickOn(castle.Position);
         Check(main.PlacePanel.Cards.Count() == castle.Defenders().Count && castle.Home.Count > 0 && !main.PlacePanel.Words.Contains("lives in peace", StringComparison.Ordinal), $"the panel shows who defends it for the player, not \"{main.PlacePanel.Words}\"");
@@ -148,5 +153,29 @@ internal sealed partial class SmokeTest
         await ClickOnArmy(raiders.Position);
         Check(main.Message.Contains($"They carry {EffectText.Gold(raiders.Booty)} gold away.", StringComparison.Ordinal), $"a click on the raiders says what they carry, not \"{main.Message}\"");
         await Photograph($"{pictures}raiders");
+        await PillageACastle(session, castle, pictures);
+    }
+
+    /// <summary>The window after the battle for a castle has buttons to pillage and to raze it. The top line says what has come of it.</summary>
+    private async Task PillageACastle(GameSession session, Site castle, string pictures)
+    {
+        Campaign campaign = session.Truth;
+        Army army = session.HumanArmies.Single();
+        Arrange(session, () => army.Position = StepsFrom(campaign, castle.Position).First());
+        await ClickOnArmy(army.Position);
+        await SendTo(castle.Position);
+        await Choose("Fight");
+        BattleView view = main.CurrentBattle!;
+        await Choose("Automatic");
+        await RunUntil(view, () => view.Battle.IsOver);
+        await Press(Key.Space);
+        await WaitUntil(() => main.CurrentBattle is null && main.Dialog.Visible);
+        (int gold, int spoils, int turns) = (campaign.State.Players[session.HumanPlayer].Gold, campaign.SpoilsAt(castle), session.Content.Rules.Raids!.PillagedTurns);
+        string pillage = $"Pillage: {EffectText.Gold(spoils)} gold";
+        Check(castle.Owner == session.HumanPlayer && ButtonsNamed(pillage).Any(), $"the window after the battle offers to pillage the castle, and not only {string.Join(" | ", WordsInDialog())}");
+        await Photograph($"{pictures}castle-taken");
+        await Choose(pillage);
+        Check(campaign.State.Players[session.HumanPlayer].Gold == gold + spoils && castle.Ruins == turns, "the gold belongs to the player, and the castle is damaged");
+        Check(main.Message == $"You have pillaged Castle and taken {EffectText.Gold(spoils)} gold. It takes {turns} turns to repair it.", $"the top line says so, not \"{main.Message}\"");
     }
 }

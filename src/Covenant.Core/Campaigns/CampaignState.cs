@@ -312,6 +312,12 @@ public sealed class CampaignState
             hash.Add(site.TakenFrom ?? -1);
         }
 
+        if (site.TakenOn is { } takenOn)
+        {
+            hash.Add(nameof(site.TakenOn));
+            hash.Add(takenOn);
+        }
+
         if (site.Ruins > 0)
         {
             hash.Add(nameof(site.Ruins));
@@ -701,12 +707,6 @@ public sealed class Army
 
     public required List<Squad> Squads { get; init; }
 
-    /// <summary>
-    /// The id of the <see cref="ThemeDef"/> of a band: that of the lair that it comes from, whatever becomes of it. Null for the armies
-    /// of players and where nobody knows it. Only <see cref="Themes"/> reads this, and it is no part of <see cref="CampaignState.Hash"/>.
-    /// </summary>
-    public string? Folk { get; init; }
-
     /// <summary>The id of the castle whose <see cref="Site.Riders"/> these are, or from which they have set out to raid. Null for everybody else.</summary>
     public string? Castle { get; init; }
 
@@ -715,6 +715,12 @@ public sealed class Army
 
     /// <summary>Whether raiders have done what they came for, or found nothing.</summary>
     public bool IsGoingHome { get; set; }
+
+    /// <summary>
+    /// The id of the <see cref="ThemeDef"/> of a band: that of the lair that it comes from, whatever becomes of it. Null for the armies
+    /// of players and where nobody knows it. Only <see cref="Themes"/> reads this, and it is no part of <see cref="CampaignState.Hash"/>.
+    /// </summary>
+    public string? Folk { get; init; }
 
     /// <summary>Whether a player, or nobody, commands and feeds it. Those who ride out of a castle fight for its owner, but take no orders and cost nothing.</summary>
     public bool Obeys(int player) => Owner == player && Castle is null;
@@ -829,6 +835,9 @@ public sealed class Site
     /// <summary>The player who has lost it last, or null. Their castle sends its riders to win it back. Nobody else knows.</summary>
     public int? TakenFrom { get; set; }
 
+    /// <summary>The turn in which its owner has conquered it, as long as they can still pillage or raze it. Null once that turn is over.</summary>
+    public int? TakenOn { get; set; }
+
     /// <summary>Where its owner has last looked through magic, see <see cref="Campaigns.Scry"/>. Null if they never did. Nobody else knows of it.</summary>
     public Vision? Vision { get; set; }
 
@@ -865,6 +874,7 @@ public sealed class Site
         IsRobbed = IsRobbed,
         Rests = Rests,
         Ruins = Ruins,
+        TakenOn = TakenOn,
         Guards = [.. Guards.Select(squad => squad.AsSeen())],
         Home = [.. Home.Select(squad => squad.AsSeen())],
         Riders = [.. Riders.Select(squad => squad.AsSeen())],

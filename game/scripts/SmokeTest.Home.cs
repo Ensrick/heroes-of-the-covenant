@@ -77,7 +77,7 @@ internal sealed partial class SmokeTest
             {
                 int turn = campaign.State.Turn + session.Content.Rules.Garrisons.HomeNewOwner;
                 Check(SaidInDialog($"Nobody defends it yet: home defence comes from turn {turn} on, one squad after the other."), $"whoever has taken the {name} reads that it is alone now, not \"{string.Join(" | ", WordsInDialog())}\"");
-                await Choose("Continue");
+                await Choose("Keep");
                 await ClickOn(place.Position);
                 Check(main.PlacePanel.Defence == $"Home defence 0 of {campaign.HomeOf(place).Count}, guards 0 of {campaign.RoomAt(place)}", $"and its panel says so, too, not \"{main.PlacePanel.Defence}\"");
                 await Photograph($"{pictures}{name}-taken");

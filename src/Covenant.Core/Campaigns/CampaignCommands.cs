@@ -7,6 +7,9 @@ namespace Covenant.Core.Campaigns;
 /// <summary>The only way to change a campaign. Players, computer opponents and roaming creatures use the same commands.</summary>
 public abstract record CampaignCommand;
 
+/// <summary>Pillages or razes a place that the player has taken in this turn. Whoever gives no such order keeps it as it is. See <see cref="CampaignView.CanSack"/>.</summary>
+public sealed record SackPlace(string Site, bool IsRazed) : CampaignCommand;
+
 /// <summary>
 /// Walks towards a tile, as far as this turn's movement allows. Entering an enemy tile starts a battle. The army stops on
 /// the way when it sees something that its player did not know: an army of others, or stronger guards at its goal.
@@ -409,6 +412,11 @@ public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<stri
 /// <param name="Gold">What they have taken.</param>
 /// <param name="Turns">For how many turns the place brings nothing now.</param>
 public sealed record PlaceRaided(string Site, int Victim, int Gold, bool IsRazed, int Turns) : CampaignEvent;
+
+/// <summary>A player has pillaged or razed a place that they have just taken, and that they still hold.</summary>
+/// <param name="Gold">What they have got for it.</param>
+/// <param name="Turns">For how many turns the place brings nothing now.</param>
+public sealed record PlaceSacked(string Site, int Player, int Gold, bool IsRazed, int Turns) : CampaignEvent;
 
 /// <summary>New creatures have moved into a lair that had been cleared.</summary>
 /// <param name="From">Whoever had cleared it, or <see cref="Player.Nobody"/>.</param>

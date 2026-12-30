@@ -644,6 +644,7 @@ The numbers and the types are `captives` in `content/base/rules.json`.
 - Whoever holds a castle keeps hold of the land around it.
 - Marauders send parties from their castles to raid hamlets and villages. They usually pillage them, and may raze them when
   little is left to take.
+- Whoever takes a place chooses to keep, pillage or raze it.
 
 **Provisional**
 
@@ -670,17 +671,20 @@ The numbers and the types are `captives` in `content/base/rules.json`.
   squads set out, as long as no others from there are outside. They go to the closest hamlet or village of any player that
   they can beat, if there is one within five days' march. The garrison of the castle stays there.
 - Raiders pillage a place and go home. They take what it brings its owner in five turns, if the owner has that much, and
-  for four turns it brings nothing more than its food, and a hamlet nothing at all. It stays with its owner. Where that
-  has been done already and nothing is left to take, the chance is even that they raze it instead: that takes 20 turns to
-  repair, and those who live there flee as from a conquered place.
+  for eight turns it brings nothing more than its food, and a hamlet nothing at all. It stays with its owner. Where there is
+  less than half as much to take as usual, because that has been done already or the owner is poor, the chance is even that
+  they raze it instead: that takes 20 turns to repair, and those who live there flee as from a conquered place.
 - They carry the gold to their castle, where it lies until somebody takes the castle. Whoever beats them before gets it.
+- Whoever conquers a hamlet, village, town or castle can keep, pillage or raze it, but only in the same turn. It is the
+  same as what raiders do, and brings the same gold. A castle brings 300 gold, its `plunder`. The place still belongs to
+  whoever has done it. Until it is repaired, nobody comes to defend it. So pillaging costs more than it brings, unless the
+  place would be lost again soon. Computers keep what they conquer, and nobody touches a temple.
 - The numbers are `raids` in `content/base/rules.json`.
 
 **Decided, not built yet**, in this order:
 
-1. Whoever takes a place chooses to keep, pillage or raze it.
-2. A castle of marauders has to be besieged, with siege equipment. Until then its many defenders make it hard to take.
-3. Castles can be improved with time, and lords give random rewards for what one does for them.
+1. A castle of marauders has to be besieged, with siege equipment. Until then its many defenders make it hard to take.
+2. Castles can be improved with time, and lords give random rewards for what one does for them.
 
 Open: whether the number of castles of marauders is for the whole world, as now, or for each player, and what else it means
 to hold a castle.

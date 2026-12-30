@@ -3,17 +3,21 @@ using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Campaigns;
 
-/// <content>What raiders do to a place that nobody defends any more. See <see cref="Raids"/> for how they get there.</content>
+/// <content>
+/// What raiders do to a place that nobody defends any more, and what players can do to one that they have just conquered. See <see cref="Raids"/> for how
+/// raiders get there.
+/// </content>
 public sealed partial class Campaign
 {
-    /// <summary>They take what there is and leave. Where others have done that lately, they may raze the place instead. It stays with its owner.</summary>
+    /// <summary>They take what there is and leave. Where that is little, because others have been here or the owner is poor, they may raze the place instead. It stays with its owner.</summary>
     private void Raid(Army raiders, Site site)
     {
         raiders.IsGoingHome = true;
         if (site.Owner != Player.Nobody && Content.Rules.Raids is { } rules && PlaceOf(site).Kind is PlaceKind.Village or PlaceKind.Hamlet)
         {
-            bool isRazed = site.Ruins > 0 && Rng.ForPurpose(State.Seed, $"raze-{site.Id}", State.Turn).Chance(rules.RazeOdds);
-            int gold = Math.Min(State.Players[site.Owner].Gold, rules.TakenTurns * WorthOfTurn(site));
+            int all = SpoilsAt(site);
+            int gold = Math.Min(State.Players[site.Owner].Gold, all);
+            bool isRazed = (site.IsDamaged || gold * 2 < all) && Rng.ForPurpose(State.Seed, $"raze-{site.Id}", State.Turn).Chance(rules.RazeOdds);
             Earn(site.Owner, -gold, GoldReason.Theft, to: null);
             raiders.Booty += gold;
             LayWaste(site, isRazed ? rules.RazedTurns : rules.PillagedTurns);
@@ -29,11 +33,29 @@ public sealed partial class Campaign
         MakeRoom(raiders);
     }
 
-    /// <summary>What a place brings its owner every turn, with a gold for each of the goods. Nothing while it is damaged.</summary>
-    private int WorthOfTurn(Site site)
+    /// <summary>The new owner takes what there is. Nobody comes to defend the place before it is repaired, and whoever still lives in one that is razed flees.</summary>
+    private string? Sack(SackPlace order)
     {
-        Goods yields = YieldsOf(site);
-        return site.IsDamaged ? 0 : Math.Max(0, IncomeOf(site) + yields.Food + yields.Drink + yields.Armaments + yields.Crystal);
+        if (State.Sites.Find(site => site.Id == order.Site) is not { } site || !CanSack(site))
+        {
+            return "refusal.sack";
+        }
+
+        RaidRules rules = Content.Rules.Raids!;
+        int gold = SpoilsAt(site);
+        Earn(site.Owner, gold, GoldReason.Loot, to: State.Armies.Find(army => army.Owner == site.Owner && army.Position == site.Position));
+        LayWaste(site, order.IsRazed ? rules.RazedTurns : rules.PillagedTurns);
+        site.IsResting = true;
+        site.TakenOn = null;
+        int safe = State.Turn + site.Ruins;
+        (site.HomeBack, site.RidersBack) = (site.HomeBack is { } home ? Math.Max(home, safe) : null, site.RidersBack is { } riders ? Math.Max(riders, safe) : null);
+        if (order.IsRazed)
+        {
+            Scatter(site, site.TakenFrom ?? Player.Nobody);
+        }
+
+        _events.Add(new PlaceSacked(site.Id, site.Owner, gold, order.IsRazed, site.Ruins));
+        return null;
     }
 
     /// <summary>A place that is worse off already stays so.</summary>

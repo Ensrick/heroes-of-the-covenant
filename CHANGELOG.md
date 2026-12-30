@@ -13,7 +13,7 @@ and maps carry their own format versions.
   to sixteen others lie farther out, and marauders hold them. Six squads of riders in each of your castles protect its land
   by themselves: they ride against enemies whom they can beat, win back what you have lost there, and go home again.
   Marauders send raiders from theirs, who pillage hamlets and villages or raze what has been pillaged already. Whoever beats
-  them on their way home gets the gold that they carry.
+  them on their way home gets the gold that they carry. When you take a place, you can keep, pillage or raze it.
 - The leaders of armies are half as large on the map, so that they no longer look like giants beside towns and villages.
 - The plate at the end of a way to a fight begins with who should win, like "Probably a defeat", and then says what that
   costs. The strength of both sides stands below, because the larger number does not always win.

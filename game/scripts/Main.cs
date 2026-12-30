@@ -1624,7 +1624,7 @@ public partial class Main : Node
         else
         {
             bool isNew = result.Events.OfType<SiteTaken>().Any(taken => taken.To == _session.HumanPlayer && taken.Site == _session.View.SiteAt(tile)?.Id);
-            SeeWhatHappened(() => Visit(tile, isNew));
+            SeeWhatHappened(() => AskAboutSpoils(result, () => Visit(tile, isNew)));
         }
     }
 
@@ -1993,7 +1993,8 @@ public partial class Main : Node
 
         // Whatever nobody expects comes first.
         IEnumerable<Control> rest = Joined(details) is { Length: > 0 } text ? [Words(text)] : [];
-        _dialog.Ask(title, string.Empty, GoOn, Above([Words(Joined(news)), .. PickersOf(result), .. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left, StrengthNow(side, left), squad => LearningText.About(_session.View, battle, squad)))]), ("Continue", GoOn));
+        _dialog.Ask(title, string.Empty, GoOn, Above([Words(Joined(news)), .. PickersOf(result), .. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left, StrengthNow(side, left), squad => LearningText.About(_session.View, battle, squad)))]), [(TakenIn(result) is null ? "Continue" : Keep, GoOn), .. WaysToSack(result)]);
+        _dialog.AnswerByEnter(GoOn);
         NoteCaptives(result);
         KeepInView(battle.Target, isAlone: true);
 
@@ -2282,14 +2283,14 @@ public partial class Main : Node
         }
 
         RefreshWorld();
-        SeeWhatHappened(() =>
+        SeeWhatHappened(() => AskAboutSpoils(result, () =>
         {
             // Before those whom it has reached go on, the player can deal with them.
             if (_session.View.FindArmy(id) is { } arrived && HasMet(arrived, goal))
             {
                 Meet(arrived, isFollowed: false);
             }
-        });
+        }));
         return news.Length == 0 && !_dialog.Visible && !IsArriving;
     }
 
@@ -2942,6 +2943,7 @@ public partial class Main : Node
         TooFar => "This army cannot get any closer this turn. It marches on by itself when you end your turn.",
         "refusal.no-path" => "There is no way to get there.",
         "refusal.at-peace" => "The lord of this castle lives in peace. Nobody can attack or enter it.",
+        "refusal.sack" => "Only in the turn in which you take a place can you pillage or raze it.",
         "refusal.riders" => "These riders protect the land of their castle by themselves. Nobody can order them or join them.",
         "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",
         "refusal.battle-pending" => "A battle has to be fought first.",

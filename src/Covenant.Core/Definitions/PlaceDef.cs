@@ -85,6 +85,7 @@ public sealed record GrowthDef(string Into, int Followers, int Price, int Turns)
 /// Units of those who ride out of a castle by themselves to protect its land, one squad each, on top of its home defence. Everybody has their own version of
 /// them, and those who have fallen come back in this order. Null for all other places.
 /// </param>
+/// <param name="Plunder">Gold that pillaging or razing it brings, on top of what it makes. See <see cref="RaidRules"/>.</param>
 /// <param name="BringsBack">The same as <see cref="BuildingDef.BringsBack"/> for the place itself, without any building.</param>
 public sealed record PlaceDef(
     string Id,
@@ -120,7 +121,8 @@ public sealed record PlaceDef(
     IReadOnlyList<IReadOnlyList<int>>? Ground = null,
     IReadOnlyList<int>? Gate = null,
     int Land = 0,
-    IReadOnlyList<string>? Riders = null)
+    IReadOnlyList<string>? Riders = null,
+    int Plunder = 0)
 {
     public const int HighestTier = 4;
 

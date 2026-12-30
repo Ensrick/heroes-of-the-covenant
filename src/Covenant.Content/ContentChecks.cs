@@ -575,6 +575,7 @@ internal static class ContentChecks
         .. place.Home is null || place.Kind is PlaceKind.Village or PlaceKind.Town or PlaceKind.Castle ? (string[])[] : [$"{place.Id}: only in villages, towns and castles do people live who could be its 'home' defence."],
         .. (place.Riders ?? []).Distinct().Where(unit => !content.Units.TryGetValue(unit, out UnitDef? type) || !type.Conventional)
             .Select(unit => $"{place.Id}: '{unit}' cannot ride out, because not every people has it."),
+        .. InRange(place.Id, "plunder", place.Plunder, 0, 100_000),
         .. place.Riders is null || place.Kind == PlaceKind.Castle ? (string[])[] : [$"{place.Id}: 'riders' only ride out of castles."],
         .. InRange(place.Id, "garrison", place.Garrison.Count, 0, place.Room),
         .. InRange(place.Id, "workplaces", place.Workplaces, 0, 1000),
