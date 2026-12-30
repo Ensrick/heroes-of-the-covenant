@@ -60,6 +60,7 @@ internal sealed partial class SmokeTest
             lair.Guards.Clear();
             army.Position = StepsFrom(campaign, village.Position).First();
         });
+        await ClickOn(village.Position);
         Check(RowOf(Goal)!.Hint.Contains("1 of 2 done.\nStill to do: take Village.", StringComparison.Ordinal), $"what is done is not to do any more: \"{RowOf(Goal)!.Hint}\"");
         await ClickOnArmy(army.Position);
         await SendTo(village.Position);
@@ -67,7 +68,49 @@ internal sealed partial class SmokeTest
         Check(main.Message.Contains("The land around Castle is safe. Its lord joins you with everybody who defends it.", StringComparison.Ordinal), $"the top line says who joins, not \"{main.Message}\"");
         Check(RowOf(Goal) is null, "nothing is left to do for this lord");
         await ClickOn(castle.Position);
-        Check(main.PlacePanel.Cards.Count() == castle.Home.Count && castle.Home.Count > 0 && !main.PlacePanel.Words.Contains("lives in peace", StringComparison.Ordinal), $"the panel shows who defends it for the player, not \"{main.PlacePanel.Words}\"");
+        Check(main.PlacePanel.Cards.Count() == castle.Defenders().Count && castle.Home.Count > 0 && !main.PlacePanel.Words.Contains("lives in peace", StringComparison.Ordinal), $"the panel shows who defends it for the player, not \"{main.PlacePanel.Words}\"");
         await Photograph($"{pictures}castle-joined");
+        await LetThemRide(session, castle, pictures);
+    }
+
+    /// <summary>
+    /// When an enemy comes into the land of the castle, its riders see to that while the others have their turn, and the player reads of it. The map says
+    /// who they are, and nobody can order them.
+    /// </summary>
+    private async Task LetThemRide(GameSession session, Site castle, string pictures)
+    {
+        Campaign campaign = session.Truth;
+        int all = castle.Riders.Count;
+        Check(all > 0 && main.PlacePanel.Words.Contains($"{EffectText.Rooms(all)} of riders protect the land around it by themselves.", StringComparison.Ordinal), $"the panel says who rides out, not \"{main.PlacePanel.Words}\"");
+        Army band = new()
+        {
+            Id = campaign.State.TakeId(), Owner = Player.Nobody, Position = campaign.Map.Grid.Offset(castle.Position, new GridPoint(0, -5)),
+            Squads = [Squad.Fresh(session.Content, campaign.State.TakeId(), "base:goblin", level: 1)],
+        };
+        Arrange(session, () => campaign.State.Armies.Add(band));
+        await EndTurn();
+        Check(campaign.FindArmy(band.Id) is null && main.TurnList.Rows.Any(row => row.Detail.StartsWith("Riders from your castle", StringComparison.Ordinal)), $"the riders have beaten the enemy, and the list says so: {RowsInTheList()}");
+        await Photograph($"{pictures}castle-riders-won");
+
+        // They may be home again already.
+        Army riders = campaign.RidersOutside(castle) ?? new Army { Id = campaign.State.TakeId(), Owner = castle.Owner, Castle = castle.Id, Squads = [.. castle.Riders] };
+        Arrange(session, () =>
+        {
+            castle.Riders.Clear();
+            campaign.State.Armies.Remove(riders);
+            riders.Position = campaign.Map.Grid.Offset(castle.Position, new GridPoint(0, -3));
+            campaign.State.Armies.Add(riders);
+        });
+        await ClickOnArmy(riders.Position);
+        Check(main.Message.StartsWith("Riders from Castle.", StringComparison.Ordinal) && main.Selected is null, $"a click says who they are, and does not select them: \"{main.Message}\"");
+        await MoveMouse(main.World.ArmyOnScreen(riders.Position), by: Vector2.One, held: 0);
+        await WaitUntil(() => main.World.HoverNote is not null);
+        Check(main.World.HoverNote is { Title: "Your riders" }, $"so does the note at the mouse, not \"{main.World.HoverNote}\"");
+        await Photograph($"{pictures}castle-riders");
+        await ClickOnArmy(session.HumanArmies.Single().Position);
+        await ClickOnArmy(riders.Position, MouseButton.Right);
+        Check(main.World.Plan is null && main.Message.StartsWith("These riders protect the land", StringComparison.Ordinal), $"nobody can join them, not \"{main.Message}\"");
+        await ClickOn(castle.Position);
+        Check(main.PlacePanel.Words.Contains("of them are outside now", StringComparison.Ordinal), $"the panel says that they are outside, not \"{main.PlacePanel.Words}\"");
     }
 }
