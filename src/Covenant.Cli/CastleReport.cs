@@ -41,17 +41,23 @@ internal sealed class CastleReport(GameContent content, int games, int turns)
         List<(int, int, int)> days = [];
         (double longest, double all, int count) = (0, 0, 0);
         List<(double Thinks, double Does, string What)> steps = [];
+        List<(double Took, string What)> slow = [];
         while (campaign.State.Winner is null && campaign.State.Turn <= turns)
         {
             int turn = campaign.State.Turn;
             Stopwatch watch = Stopwatch.StartNew();
             int player = campaign.State.ActivePlayer;
+            List<string> orders = [];
             while (campaign.State.Winner is null && campaign.State.ActivePlayer == player)
             {
                 double begun = watch.Elapsed.TotalMilliseconds;
                 CampaignCommand command = CampaignAi.Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player));
                 double decided = watch.Elapsed.TotalMilliseconds;
+                Army? marching = command is MoveArmy march ? campaign.FindArmy(march.Army) : null;
+                (GridPoint from, int left) = marching is null ? (default, 0) : (marching.Position, CampaignView.MovementLeft(marching.Squads));
                 CommandResult result = campaign.Execute(command);
+                orders.Add(command is MoveArmy move
+                    ? $"MoveArmy {move.Army} ({marching!.Squads.Count} squads, {left} left) {from.X},{from.Y} to {move.To.X},{move.To.Y}, now {marching.Position.X},{marching.Position.Y}{(result.IsDone ? string.Empty : " REFUSED")}" : command.ToString()!);
                 IReadOnlyList<CampaignEvent> events = result.IsDone ? result.Events : campaign.Execute(new EndTurn()).Events;
                 double done = watch.Elapsed.TotalMilliseconds;
                 joined.UnionWith(events.OfType<CastleJoined>().Select(castle => castle.Site));
@@ -60,6 +66,8 @@ internal sealed class CastleReport(GameContent content, int games, int turns)
                 steps.Add((decided - begun, done - decided, $"turn {turn}, player {player}: {what}"));
             }
 
+            slow.Add((watch.Elapsed.TotalMilliseconds, $"turn {turn}, player {player}: {orders.Count} orders, {string.Join(", ", orders.CountBy(order => order.Split(' ')[0]).OrderByDescending(same => same.Value).Take(5).Select(same => $"{same.Key} {same.Value}"))}\n        "
+                + string.Join("\n        ", orders.Take(12).Concat(["..."]).Concat(orders.Skip(Math.Max(12, orders.Count - 8))))));
             (longest, all, count) = (Math.Max(longest, watch.Elapsed.TotalMilliseconds), all + watch.Elapsed.TotalMilliseconds, count + 1);
             if (campaign.State.Turn > turn && turn % Step == 0)
             {
@@ -73,6 +81,14 @@ internal sealed class CastleReport(GameContent content, int games, int turns)
             foreach ((double thinks, double does, string what) in steps.OrderByDescending(step => step.Thinks + step.Does).Take(5))
             {
                 Console.WriteLine($"    {thinks,8:F0} + {does,8:F0} ms  {what}");
+            }
+        }
+
+        lock (content)
+        {
+            foreach ((double took, string what) in slow.OrderByDescending(turn => turn.Took).Take(2))
+            {
+                Console.WriteLine($"  seed {seed}: {took:F0} ms, {what}");
             }
         }
 
