@@ -36,6 +36,7 @@ internal static class HomeText
         [
             (site.Home.Count > 0, $"Home defence: {EffectText.Squads(site.Home.Select(squad => campaign.TitleOf(squad, site.Owner, site)))}.{(isOurs ? " They defend this place for free." : string.Empty)}"),
             (hasHome && campaign.HomeIsBackOn(site) is not null, WhoIsMissing(campaign, site)),
+            (site.Riders.Count > 0, $"Riders: {EffectText.Squads(site.Riders.Select(squad => campaign.TitleOf(squad, site.Owner, site)))}."),
             (true, (site.Guards.Count == 0 ? "No guards." : $"Guards: {EffectText.Squads(site.Guards.Select(squad => campaign.TitleOf(squad, site.Owner, site)))}.")
                 + (place.Kind == PlaceKind.Lair || site.Owner == Player.Nobody ? string.Empty : $" Room for {rooms}.")),
             (site.Defenders().Count > 0, $"Strength {campaign.StrengthOf(site.Defenders())}."),

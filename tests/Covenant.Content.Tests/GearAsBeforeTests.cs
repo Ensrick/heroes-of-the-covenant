@@ -162,10 +162,10 @@ public sealed partial class GearAsBeforeTests : IDisposable
     }
 
     /// <summary>
-    /// Whole lines of a save, each with its usual value: who is on watch, what is damaged or robbed, where magic has shown something, that nobody
+    /// Whole lines of a save, each with its usual value: who is on watch, what is damaged, robbed or raided, where magic has shown something, that nobody
     /// has learned in a library or studied at a school, that everybody is of the people of their ruler, that nobody has cleared a lair for the lord of a
-    /// castle, that no castle is close, and who has built a place.
+    /// castle, that no castle is close and nobody rides out of one, and who has built a place.
     /// </summary>
-    [GeneratedRegex("""^ *"(?:(?:watchUntil|rests)": 0|(?:isRobbed|isResting)": false|vision": null|homeTown": null|castle": null|cleared": \[\]|culture": null|taught": \[\]|studied": \[\]|study": null|builtBy": \{[^}]*\}),\n""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex("""^ *"(?:(?:watchUntil|rests|ruins|booty)": 0|(?:isRobbed|isResting|isGoingHome)": false|vision": null|homeTown": null|(?:castle|ridersBack|takenFrom|takenOn|siege)": null|(?:cleared|debts|riders)": \[\]|culture": null|taught": \[\]|studied": \[\]|study": null|builtBy": \{[^}]*\}),\n""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex SinceThen();
 }

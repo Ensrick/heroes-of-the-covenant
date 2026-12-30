@@ -58,6 +58,9 @@ internal enum GoldReason
     /// <summary>It lay at a place that an army has taken.</summary>
     Loot,
 
+    /// <summary>The lord of a castle has given it, for something that the player did.</summary>
+    Reward,
+
     /// <summary>A champion has stolen it.</summary>
     Theft,
 

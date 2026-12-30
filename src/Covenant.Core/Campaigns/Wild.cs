@@ -99,7 +99,7 @@ internal static class Wild
         CampaignState state = campaign.State;
         WildRules rules = campaign.Content.Rules.Wild;
         Rng dice = Rng.ForPurpose(state.Seed, $"band-{start}", state.Turn);
-        Army[] bands = [.. state.Armies.Where(army => army.Owner == Player.Nobody)];
+        Army[] bands = [.. state.Armies.Where(army => army.Obeys(Player.Nobody))];
         if (!dice.Chance(rules.BandOdds) || bands.Length >= rules.BandsPerStart * state.Starts.Count
             || bands.Count(band => campaign.Map.Grid.ClosestTo(band.Position, state.Starts) == start) >= rules.BandsPerStart)
         {
@@ -136,7 +136,7 @@ internal static class Wild
     {
         Torus grid = campaign.Map.Grid;
         WildRules rules = campaign.Content.Rules.Wild;
-        foreach ((GridPoint prey, int _) in costs.Closest(Prey(campaign).Where(prey => costs.IsWithin(prey, rules.Range)), prey => prey)
+        foreach ((GridPoint prey, int _) in costs.Closest(Prey(campaign).Where(prey => costs.IsWithin(prey, rules.Range) && !campaign.IsShutTo(Player.Nobody, prey)), prey => prey)
             .Where(prey => (long)campaign.StrengthAt(prey.Item, band.Squads) * FixedMath.Whole >= (long)campaign.StrengthAt(prey.Item, campaign.DefendersAt(prey.Item)) * rules.FightOdds))
         {
             yield return prey;
@@ -162,7 +162,7 @@ internal static class Wild
 
     /// <param name="areJoined">Whether as many others have joined them as if they had always lived there. Nobody joins a band.</param>
     /// <param name="among">Some of the groups who can live there, if nobody else can come.</param>
-    private static Inhabitants Draw(Campaign campaign, Site lair, bool areJoined, IReadOnlyList<IReadOnlyList<SquadSpec>>? among = null)
+    internal static Inhabitants Draw(Campaign campaign, Site lair, bool areJoined, IReadOnlyList<IReadOnlyList<SquadSpec>>? among = null)
     {
         PlaceDef place = campaign.PlaceOf(lair);
         int turn = campaign.State.Turn;
@@ -172,6 +172,6 @@ internal static class Wild
         return Inhabitants.Draw(campaign.Content, place, distance, turn, dice, Enumerable.Range(1, areJoined ? turn / every : 0).Select(times => WhoJoins(campaign, place, times * every)), among);
     }
 
-    private static List<Squad> SquadsOf(Campaign campaign, Inhabitants creatures) =>
+    internal static List<Squad> SquadsOf(Campaign campaign, Inhabitants creatures) =>
         [.. creatures.Squads.Select(squad => Squad.Fresh(campaign.Content, campaign.State.TakeId(), squad.Unit, squad.Level))];
 }

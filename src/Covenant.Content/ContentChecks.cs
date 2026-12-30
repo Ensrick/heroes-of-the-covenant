@@ -329,6 +329,28 @@ internal static class ContentChecks
         .. InRange("rules", "wild.roam", rules.Wild.Roam, Torus.StraightStep, 40 * Torus.StraightStep),
         .. InRange("rules", "wild.artifactTier", rules.Wild.ArtifactTier, 1, 10),
         .. InRange("rules", "wild.squadsPerTier", rules.Wild.SquadsPerTier, 0, MapFile.MostGuards / (PlaceDef.HighestTier - 1)),
+        .. rules.Raids is not { } raids ? (string[])[] :
+        [
+            .. InRange("rules", "raids.from", raids.From, 1, 10_000),
+            .. InRange("rules", "raids.odds", raids.Odds, 0, FixedMath.Whole),
+            .. InRange("rules", "raids.squads", raids.Squads, 1, MapFile.MostGuards),
+            .. InRange("rules", "raids.range", raids.Range, 0, 100_000),
+            .. InRange("rules", "raids.takenTurns", raids.TakenTurns, 0, 1000),
+            .. InRange("rules", "raids.pillagedTurns", raids.PillagedTurns, 1, raids.RazedTurns),
+            .. InRange("rules", "raids.razedTurns", raids.RazedTurns, raids.PillagedTurns, 1000),
+            .. InRange("rules", "raids.razeOdds", raids.RazeOdds, 0, FixedMath.Whole),
+        ],
+        .. rules.Sieges is not { } sieges ? (string[])[] :
+        [
+            .. InRange("rules", "sieges.price", sieges.Price, 0, 100_000),
+            .. InRange("rules", "sieges.turns", sieges.Turns, 0, 100),
+        ],
+        .. rules.Rewards is not { } rewards ? (string[])[] :
+        [
+            .. InRange("rules", "rewards.least", rewards.Least, 1, rewards.Most),
+            .. InRange("rules", "rewards.most", rewards.Most, rewards.Least, 100_000),
+            .. InRange("rules", "rewards.setOdds", rewards.SetOdds, 0, FixedMath.Whole),
+        ],
         .. InRange("rules", "sight.army", rules.Sight.Army, 4 * Torus.StraightStep, MostSight),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 200 * Torus.StraightStep),
         .. InRange("rules", "sight.smallest", rules.Sight.Smallest, CampaignView.SmallestVisibility, MostSight),
@@ -558,10 +580,14 @@ internal static class ContentChecks
         .. InRange(place.Id, "slots", place.Slots, PlaceDef.FewestSlots, PlaceDef.MostSlots),
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
         .. InRange(place.Id, "guards", place.Guards.Count, place is { Kind: PlaceKind.Town, Home.Count: > 0 } ? 0 : 1, MapFile.MostGuards),
-        .. InRange(place.Id, "home defence and room, with all buildings,", (place.Home?.Count ?? 0) + LargestRoom(place, content), 0, MapFile.MostGuards),
+        .. InRange(place.Id, "home defence, riders and room, with all buildings,", (place.Home?.Count ?? 0) + (place.Riders?.Count ?? 0) + LargestRoom(place, content), 0, MapFile.MostGuards),
         .. (place.Home ?? []).Distinct().Where(unit => !content.Units.TryGetValue(unit, out UnitDef? type) || !type.Conventional)
             .Select(unit => $"{place.Id}: '{unit}' cannot defend its home, because not every people has it."),
         .. place.Home is null || place.Kind is PlaceKind.Village or PlaceKind.Town or PlaceKind.Castle ? (string[])[] : [$"{place.Id}: only in villages, towns and castles do people live who could be its 'home' defence."],
+        .. (place.Riders ?? []).Distinct().Where(unit => !content.Units.TryGetValue(unit, out UnitDef? type) || !type.Conventional)
+            .Select(unit => $"{place.Id}: '{unit}' cannot ride out, because not every people has it."),
+        .. InRange(place.Id, "plunder", place.Plunder, 0, 100_000),
+        .. place.Riders is null || place.Kind == PlaceKind.Castle ? (string[])[] : [$"{place.Id}: 'riders' only ride out of castles."],
         .. InRange(place.Id, "garrison", place.Garrison.Count, 0, place.Room),
         .. InRange(place.Id, "workplaces", place.Workplaces, 0, 1000),
         .. place.Workplaces > 0 || place.Ceiling == 0 ? (string[])[] : [$"{place.Id}: something can be built here, so followers need 'workplaces'."],
@@ -578,7 +604,7 @@ internal static class ContentChecks
         .. (place.OtherGuards ?? []).SelectMany(group => InRange(place.Id, "a group in otherGuards", group.Count, 1, MapFile.MostGuards).Concat(CheckSquads(place.Id, group, content))),
         .. place.Most is { } most ? CheckMost(place, most) : [],
         .. CheckSquads(place.Id, place.Garrison, content),
-        .. place.Grows is { } growth ? CheckGrowth(place, growth, content) : [],
+        .. place.Grows is { } growth ? place.Kind == PlaceKind.Castle ? CheckImprovement(place, growth, content) : CheckGrowth(place, growth, content) : [],
         .. InRange(place.Id, "pull", place.Pull, 1, 100),
         .. place.Kind == PlaceKind.Hamlet ? CheckHamlet(place) : place.Raw is null ? [] : [$"{place.Id}: only a hamlet can have 'raw' goods."],
         .. (place.Terrains ?? []).Concat(place.Beside ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),
@@ -617,6 +643,17 @@ internal static class ContentChecks
         .. content.Places.TryGetValue(growth.Into, out PlaceDef? larger) && larger.Kind == PlaceKind.Town && place.Kind is PlaceKind.Village or PlaceKind.Town
             && larger.Ceiling >= place.Ceiling && larger.Room >= place.Room && (larger.Grows is not { } next || next.Followers > growth.Followers)
             ? (string[])[] : [$"{place.Id}: cannot grow into '{growth.Into}'. It takes a town with as much room for buildings and guards, which needs more followers for its own next step."],
+    ];
+
+    /// <summary>Whoever pays for a larger castle gets more people who defend it, and loses nothing. So no castle can ever become one that it was before.</summary>
+    private static IEnumerable<string> CheckImprovement(PlaceDef castle, GrowthDef growth, GameContent content) =>
+    [
+        .. growth.Followers == 0 ? (string[])[] : [$"{castle.Id}: nobody settles in a castle, so 'grows.followers' has to be 0."],
+        .. InRange(castle.Id, "grows.price", growth.Price, 0, 1_000_000),
+        .. InRange(castle.Id, "grows.turns", growth.Turns, 1, BuildingDef.MostTurns),
+        .. content.Places.TryGetValue(growth.Into, out PlaceDef? larger) && larger.Kind == PlaceKind.Castle && larger.Home?.Count > castle.Home?.Count
+            && (larger.Riders?.Count ?? 0) >= (castle.Riders?.Count ?? 0) && larger.Land >= castle.Land && larger.Slots >= castle.Slots
+            ? (string[])[] : [$"{castle.Id}: cannot become '{growth.Into}'. It takes a castle that more squads defend, and with at least as many riders, land and slots."],
     ];
 
     /// <summary>All guards who could ever hold a place, with every building that could stand there. They all fight together.</summary>

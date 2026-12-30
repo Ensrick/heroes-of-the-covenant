@@ -75,6 +75,12 @@ public partial class Main
     private string WhyNot(string refusal) => (_session.Content.Rules.Deeds is { } rules ? DeedText.WhyNot(refusal, rules) : null) ?? Text(refusal);
 
     /// <summary>Somebody has done something at a place of the player.</summary>
+    private static News NewsOf(PlaceRaided raided, Site site)
+    {
+        (string text, string detail, string whole) = DeedText.News(raided, site.Name);
+        return new News(text, site.Position, detail) { Sentence = whole, Explanation = whole };
+    }
+
     private News NewsOf(DeedDone done, Site site)
     {
         string who = $"{EffectText.One(_session.View.TitleOf(done.Player, done.Squad, done.Unit))} of {_session.NameOf(done.Player)}";

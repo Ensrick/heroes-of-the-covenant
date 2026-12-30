@@ -7,10 +7,17 @@ and maps carry their own format versions.
 
 ### Changed
 
-- Random worlds are larger: 192 tiles instead of 128 in both directions for two players, and in the same proportion for
-  more of them. Castles stand out in the country. In two to four of them near every capital a lord lives in peace, and joins
-  you with everybody who defends the castle once you have cleared the lairs around it and hold its hamlets and villages. Eight
-  to sixteen others lie farther out, and marauders hold them.
+- Random worlds are larger: 192 tiles instead of 128 in both directions for two players, and in the same proportion
+  for more of them. Castles stand out in the country. In two to four of them near every capital a lord lives in peace,
+  and joins you with everybody who defends the castle once you have cleared the lairs around it and hold its hamlets
+  and villages. Eight to sixteen others lie farther out, and marauders hold them. Six squads of riders in each of your
+  castles protect its land by themselves: they ride against enemies whom they can beat, win back what you have lost
+  there, and go home again. Marauders send raiders from theirs, who pillage hamlets and villages, and sometimes raze
+  those where little is left. Whoever beats them on their way home gets the gold that they carry. When you take a
+  place, you can keep, pillage or raze it. A castle has to be besieged: an army beside it has siege equipment built,
+  and can attack once that is ready. Lords reward you with gold or with weapons and armour for the lairs that you
+  clear in their land, when an army of yours comes back to them. A castle of yours can become larger twice, with more
+  squads who defend it and who ride out.
 - Computers take their turns several times faster in large worlds. They still decide the same.
 - The leaders of armies are half as large on the map, so that they no longer look like giants beside towns and villages.
 - The plate at the end of a way to a fight begins with who should win, like "Probably a defeat", and then says what that

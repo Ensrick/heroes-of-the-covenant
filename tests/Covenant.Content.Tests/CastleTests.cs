@@ -32,14 +32,21 @@ public class CastleTests
         Assert.True(campaign.IsAtPeace(castle));
         Assert.Equal(campaign.Content.Places["base:castle"].Home!.Count, castle.Home.Count);
         Army army = ArmyOf(campaign, 0);
-        Assert.Equal("refusal.at-peace", campaign.Execute(new MoveArmy(army.Id, castle.Position)).Refusal);
-        Assert.Null(campaign.PlanTravel(army, castle.Position));
+        TravelPlan visit = campaign.PlanTravel(army, castle.Position)!;
+        Assert.Equal((true, false), (visit.EndsAtGate, visit.EndsInBattle));
 
         // The straight way leads through the castle, so everybody goes around it.
         TravelPlan around = campaign.PlanTravel(army, new GridPoint(12, 4))!;
         Assert.DoesNotContain(around.Path.Steps, step => step.Point == castle.Position);
         Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(12, 4))).IsDone);
         Assert.Null(campaign.State.Pending);
+
+        // Whoever visits the lord stops beside the castle.
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, castle.Position)).IsDone);
+        Assert.Null(campaign.State.Pending);
+        Assert.True(campaign.Map.Grid.AreAdjacent(army.Position, castle.Position));
+        Assert.Equal("refusal.at-peace", campaign.Execute(new MoveArmy(army.Id, castle.Position)).Refusal);
+        Assert.True(campaign.IsAtPeace(castle));
     }
 
     [Fact]
@@ -204,7 +211,18 @@ public class CastleTests
     [InlineData("yields", "{ \"food\": 1 }")]
     [InlineData("home", "null")]
     [InlineData("land", "0")]
-    public void Nobody_farms_or_trades_in_a_castle_and_somebody_has_to_live_there(string what, string value)
+    public void Nobody_farms_or_trades_in_a_castle_and_somebody_has_to_live_there(string what, string value) =>
+        Assert.Contains(ProblemsWith(what, value), problem => problem.StartsWith("base:castle", StringComparison.Ordinal));
+
+    [Theory]
+    [InlineData("""{ "into": "base:castle", "followers": 0, "price": 100, "turns": 5 }""")]
+    [InlineData("""{ "into": "base:town", "followers": 0, "price": 100, "turns": 5 }""")]
+    [InlineData("""{ "into": "base:strong-castle", "followers": 5, "price": 100, "turns": 5 }""")]
+    public void A_castle_only_becomes_one_that_more_people_defend(string grows) =>
+        Assert.Contains(ProblemsWith("grows", grows), problem => problem.StartsWith("base:castle", StringComparison.Ordinal));
+
+    /// <summary>What a pack is told that changes one thing about castles.</summary>
+    private static IReadOnlyList<string> ProblemsWith(string what, string value)
     {
         JsonNode castle = JsonNode.Parse(File.ReadAllText(Path.Combine(Folders.BaseContent, "places.json")), documentOptions: new() { CommentHandling = JsonCommentHandling.Skip })!
             .AsArray().Single(place => (string?)place!["id"] == "base:castle")!.DeepClone();
@@ -214,8 +232,7 @@ public class CastleTests
         {
             File.WriteAllText(Path.Combine(folder, "pack.json"), """{ "formatVersion": 1, "id": "test", "name": "Test" }""");
             File.WriteAllText(Path.Combine(folder, "places.json"), new JsonArray(castle).ToJsonString());
-            ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, folder));
-            Assert.Contains(error.Problems, problem => problem.StartsWith("base:castle", StringComparison.Ordinal));
+            return Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, folder)).Problems;
         }
         finally
         {
@@ -231,7 +248,7 @@ public class CastleTests
 
     private static Army ArmyOf(Campaign campaign, int player) => campaign.State.Armies.Single(army => army.Owner == player);
 
-    /// <summary>The army of a player walks to a place and beats whoever is there, however many turns it takes.</summary>
+    /// <summary>The army of a player walks to a place and beats whoever is there, however many turns it takes. A castle it besieges first.</summary>
     private static List<CampaignEvent> Go(Campaign campaign, int player, string id)
     {
         List<CampaignEvent> events = [];
@@ -244,6 +261,12 @@ public class CastleTests
 
         for (int turn = 0; turn < 10 && ArmyOf(campaign, player).Position != goal; turn++)
         {
+            if (campaign.CanBesiege(ArmyOf(campaign, player), Find(campaign, id)))
+            {
+                campaign.GiveGold(player, campaign.Content.Rules.Sieges!.Price);
+                events.AddRange(campaign.Execute(new Besiege(ArmyOf(campaign, player).Id, id)).Events);
+            }
+
             CommandResult march = campaign.Execute(new MoveArmy(ArmyOf(campaign, player).Id, goal));
             events.AddRange(march.Events);
             if (campaign.State.Pending is not null)

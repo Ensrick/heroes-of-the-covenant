@@ -244,6 +244,17 @@ have it:
 - `kind` is `deed` for what a champion does at places of others when the player sends them, and `deed` says what it is,
   `steal` or `sabotage`. How close they have to be, how likely it works and what comes of it is in `deeds` of
   `rules.json`, see [Deeds of rogues](../design/world.md#deeds-of-rogues). Without that, a pack cannot have any.
+- `raids` of `rules.json` says when marauders set out from their castles, how many, what they take and for how long a place
+  suffers from it, see [Castles](../design/world.md#castles). Players who conquer a place can do the same. `plunder` of a
+  place is gold that it brings then on top of what it makes. Without `raids`, nobody does any of this.
+- `sieges` of `rules.json` is what siege equipment costs in gold, `price`, and how many `turns` it takes. Without it,
+  everybody can attack a castle like any other place.
+- `rewards` of `rules.json` is what the lord of a castle gives for a lair that somebody has cleared in their land: `least`
+  to `most` gold, or with the chance `setOdds` in 10,000 weapons and armour from the `sets` of that tier. Without it, they
+  give nothing.
+- `grows` of a castle says what it becomes when its owner pays for that. It has to be a castle with more squads in `home`,
+  and at least as many `riders`, `slots` and as much `land`. `followers` is 0, because nobody settles there. Random worlds
+  only have castles of tier 3 at the start, so larger ones need another tier.
 
 To give an ability of the open set to a unit of your own, copy its whole record, keep the id and add the unit.
 
@@ -509,6 +520,8 @@ of the numbers for that.
 - `land` belongs to places of the kind `castle`: how far their land reaches, in movement points as the crow flies, 750 for 15
   tiles. A castle needs a `home` defence, and cannot have `income`, `yields`, `followers`, `recruits` or a `ceiling`. A pack
   without any castle gets random worlds without them. See [Castles](../design/world.md#castles).
+- `riders` lists the types of those who ride out of a castle to protect its land, one squad each. Every people has to have
+  them, as for `home`. Without it nobody rides out.
 - `pull` belongs to settlements: how far they draw raw goods, 3 for towns and 1 for villages. Everything goes where the
   distance divided by that number is the lowest.
 - A hamlet looks like fields. `shape` can also be `pasture`, `fishery`, `vineyard` or `mine`.

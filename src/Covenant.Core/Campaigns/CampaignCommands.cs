@@ -7,6 +7,15 @@ namespace Covenant.Core.Campaigns;
 /// <summary>The only way to change a campaign. Players, computer opponents and roaming creatures use the same commands.</summary>
 public abstract record CampaignCommand;
 
+/// <summary>Pillages or razes a place that the player has taken in this turn. Whoever gives no such order keeps it as it is. See <see cref="CampaignView.CanSack"/>.</summary>
+public sealed record SackPlace(string Site, bool IsRazed) : CampaignCommand;
+
+/// <summary>
+/// An army beside a castle that somebody defends pays for siege equipment. It is ready some turns later, if any army of the player is still beside the
+/// castle by then. Before that, nobody can attack the castle. See <see cref="CampaignView.CanBesiege"/>.
+/// </summary>
+public sealed record Besiege(int Army, string Castle) : CampaignCommand;
+
 /// <summary>
 /// Walks towards a tile, as far as this turn's movement allows. Entering an enemy tile starts a battle. The army stops on
 /// the way when it sees something that its player did not know: an army of others, or stronger guards at its goal.
@@ -20,6 +29,13 @@ public sealed record MoveArmy(int Army, GridPoint To, IReadOnlyList<int>? Squads
 /// </summary>
 /// <param name="Place">How many squads stand before it from now on. Whoever wants more than there are gets the last place.</param>
 public sealed record ArrangeArmy(int Army, int Squad, int Place) : CampaignCommand;
+
+/// <summary>
+/// Those who wait in a castle to protect its land set out towards a tile. Nobody orders them to. Their castle does it when everybody has had their
+/// turn, and from then on they go on with <see cref="MoveArmy"/>, until they are home again.
+/// </summary>
+/// <param name="Castle">Id of the <see cref="Site"/>.</param>
+public sealed record RideOut(string Castle, GridPoint To) : CampaignCommand;
 
 /// <summary>Lets the battle simulation play the pending battle with an AI on both sides.</summary>
 public sealed record FightAutomatically : CampaignCommand;
@@ -397,6 +413,24 @@ public sealed record DeedDone(int Player, int Squad, string Unit, string Ability
 /// <summary>A lair has sent out creatures that roam the world.</summary>
 public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;
 
+/// <summary>Raiders have pillaged or razed a place, and are on their way home.</summary>
+/// <param name="Victim">Its owner, who still holds it.</param>
+/// <param name="Gold">What they have taken.</param>
+/// <param name="Turns">For how many turns the place brings nothing now.</param>
+public sealed record PlaceRaided(string Site, int Victim, int Gold, bool IsRazed, int Turns) : CampaignEvent;
+
+/// <summary>A player has pillaged or razed a place that they have just taken, and that they still hold.</summary>
+/// <param name="Gold">What they have got for it.</param>
+/// <param name="Turns">For how many turns the place brings nothing now.</param>
+public sealed record PlaceSacked(string Site, int Player, int Gold, bool IsRazed, int Turns) : CampaignEvent;
+
+/// <summary>A player has begun to besiege a castle.</summary>
+/// <param name="Ready">See <see cref="Siege.Ready"/>.</param>
+public sealed record SiegeBegan(string Site, int Player, int Ready) : CampaignEvent;
+
+/// <summary>No army of whoever besieged a castle is beside it any more, so the siege equipment is lost.</summary>
+public sealed record SiegeEnded(string Site, int Player) : CampaignEvent;
+
 /// <summary>New creatures have moved into a lair that had been cleared.</summary>
 /// <param name="From">Whoever had cleared it, or <see cref="Player.Nobody"/>.</param>
 public sealed record LairFilled(string Site, int From) : CampaignEvent;
@@ -407,6 +441,10 @@ public sealed record SiteTaken(string Site, int From, int To) : CampaignEvent;
 
 /// <summary>The lord of a castle now serves a player who has done all that they asked for. A <see cref="SiteTaken"/> comes before it.</summary>
 public sealed record CastleJoined(string Site, int Player) : CampaignEvent;
+
+/// <summary>The lord of a castle has thanked an army of a player for beating the creatures of a lair in their land.</summary>
+/// <param name="Gold">What they gave. Nothing if a <see cref="SetFound"/> comes next, because then it was weapons and armour.</param>
+public sealed record LordRewarded(int Player, string Castle, string Lair, int Gold) : CampaignEvent;
 
 public sealed record ArmyDestroyed(int Army) : CampaignEvent;
 
@@ -458,4 +496,12 @@ public sealed record CommandResult(string? Refusal, IReadOnlyList<CampaignEvent>
 public readonly record struct Hunger(int Needed, int Missing);
 
 /// <param name="ReachableSteps">How many of the path's steps fit in this turn.</param>
-public sealed record TravelPlan(TravelPath Path, int ReachableSteps, bool EndsInBattle);
+/// <param name="EndsAtGate">
+/// Whether the last step leads into a castle that the army cannot enter, because its lord lives in peace, or before there is siege equipment. So it
+/// stops beside it.
+/// </param>
+public sealed record TravelPlan(TravelPath Path, int ReachableSteps, bool EndsInBattle, bool EndsAtGate = false)
+{
+    /// <summary>How many steps the army goes in all.</summary>
+    public int Steps => Path.Steps.Count - (EndsAtGate ? 1 : 0);
+}

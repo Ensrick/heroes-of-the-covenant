@@ -80,9 +80,9 @@ public sealed partial class Campaign
     /// <summary>What a player gets in this turn has been counted, so every damaged place has one turn less to go.</summary>
     private void Repair(int player)
     {
-        foreach (Site site in State.Sites.Where(site => site.Owner == player && site.Rests > 0))
+        foreach (Site site in State.Sites.Where(site => site.Owner == player && site.IsDamaged))
         {
-            site.Rests--;
+            (site.Rests, site.Ruins) = (Math.Max(0, site.Rests - 1), Math.Max(0, site.Ruins - 1));
         }
     }
 
@@ -90,7 +90,7 @@ public sealed partial class Campaign
     internal static void ForgetDeeds(Site site)
     {
         LetWorkStandStill(site, -site.Rests);
-        (site.WatchUntil, site.IsRobbed, site.Rests, site.IsResting) = (0, false, 0, false);
+        (site.WatchUntil, site.IsRobbed, site.Rests, site.IsResting) = (0, false, 0, site.Ruins > 0);
     }
 
     /// <summary>

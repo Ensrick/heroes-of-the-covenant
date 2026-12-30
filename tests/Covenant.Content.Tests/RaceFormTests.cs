@@ -306,7 +306,7 @@ public sealed class RaceFormTests : IDisposable
         FactionDef[] factions = [Heron(content, Air), Heron(content, Earth) with { Id = "test:others", Name = "Others", Color = "18b8a6" }];
         Campaign campaign = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(2), factions), seed: 3).StartCampaign(content, 3, humanStart: null);
         HashSet<(int, string)> recruited = [];
-        while (campaign.State.Turn <= 20 && campaign.State.Winner is null)
+        while (campaign.State.Turn <= 30 && campaign.State.Winner is null)
         {
             recruited.UnionWith(CampaignAi.PlayTurn(campaign).OfType<SquadRecruited>().Select(squad => (squad.Player, squad.Unit)));
         }

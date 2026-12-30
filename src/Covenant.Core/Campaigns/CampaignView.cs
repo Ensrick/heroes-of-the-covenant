@@ -137,7 +137,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>All squads of a player who need food: in armies, and on guard.</summary>
     public IEnumerable<Squad> EatersOf(int player) =>
-        State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads)
+        State.Armies.Where(army => army.Obeys(player)).SelectMany(army => army.Squads)
             .Concat(State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Guards))
             .Where(squad => NeedsOf(player, squad).Food > 0);
 
@@ -368,7 +368,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// Whether a player still has an army, or a town whose people would join them. Without any of it they are out of the
     /// game. It does not matter if they can pay for anyone right now.
     /// </summary>
-    public bool CanGoOn(int player) => State.Armies.Exists(army => army.Owner == player)
+    public bool CanGoOn(int player) => State.Armies.Exists(army => army.Obeys(player))
         || State.Sites.Exists(site => site.Owner == player && PlaceOf(site).Kind == PlaceKind.Town && AttitudeAt(site, player) != Attitude.Hostile);
 
     /// <summary>How far squads can march together in a turn. The slowest sets the pace.</summary>
@@ -386,18 +386,19 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         squads ??= army.Squads;
         GridPoint destination = Map.Grid.Wrap(to);
         HashSet<GridPoint> hostile = HostileTo(army.Owner);
-        if (SiteAt(destination) is { } castle && IsAtPeace(castle))
+        if (AreRidersInTheWay(army, destination))
         {
             return null;
         }
 
-        bool endsInBattle = hostile.Contains(destination);
+        bool endsAtGate = IsShutTo(army.Owner, destination) || (SiteAt(destination) is { } castle && IsAtPeace(castle));
+        bool endsInBattle = !endsAtGate && hostile.Contains(destination);
         if ((costs ?? Findings.WaysFrom(Map, army.Position, hostile)).PathTo(destination) is not { } path)
         {
             return null;
         }
 
-        int steps = StepsThisTurn(squads, path);
+        int steps = Math.Min(StepsThisTurn(squads, path), path.Steps.Count - (endsAtGate ? 1 : 0));
         if (endsInBattle && steps == path.Steps.Count && IsTaken(steps)
             && Pathfinder.Find(Map, army.Position, destination, hostile.Concat(State.Armies.Select(other => other.Position))) is { } detour
             && StepsThisTurn(squads, detour) == detour.Steps.Count)
@@ -410,7 +411,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             steps--;
         }
 
-        return new TravelPlan(path, steps, endsInBattle);
+        return new TravelPlan(path, steps, endsInBattle, endsAtGate);
 
         // Nobody can stop where a friendly army stands, not even to attack the next tile. Only at the end they join it.
         bool IsTaken(int count)
@@ -428,7 +429,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public IReadOnlyList<int> StagesOf(TravelPlan plan, IReadOnlyCollection<Squad> squads)
     {
         List<int> stages = [plan.ReachableSteps];
-        while (stages[^1] < plan.Path.Steps.Count)
+        while (stages[^1] < plan.Steps)
         {
             stages.Add(stages[^1] + StepsWith(FullMovement(squads), isRested: true, plan.Path.Steps.Skip(stages[^1])));
         }
@@ -619,7 +620,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         Army? host = place is null ? null : ArmyAt(place.Position);
         Goods atHome = default;
         Goods away = default;
-        foreach (Army army in State.Armies.Where(army => army.Owner == player))
+        foreach (Army army in State.Armies.Where(army => army.Obeys(player)))
         {
             Goods needs = Goods.Sum(army.Squads.Select(squad => NeedsOf(player, squad))) + (army == host ? recruit : default);
             needs = army == led ? needs.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief)) : needs;

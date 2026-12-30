@@ -32,7 +32,10 @@ public static partial class ContentLoader
 
     public static GameContent Load(params IReadOnlyList<string> packFolders) => Load(packFolders, out _);
 
-    /// <param name="kept">What each new record that is like another one has kept of it, a line for each.</param>
+    /// <param name="kept">
+    /// What each new record that is like another one has kept of it, a line for each. Of several packs not those of the first, because whoever adds a pack to
+    /// it has not written them.
+    /// </param>
     public static GameContent Load(IReadOnlyList<string> packFolders, out IReadOnlyList<string> kept) => Load(packFolders, opensAll: true, out kept);
 
     /// <summary>
@@ -80,8 +83,13 @@ public static partial class ContentLoader
         Dictionary<SoundCue, SoundDef> sounds = [];
         Dictionary<SpriteKey, SpriteDef> sprites = [];
         Dictionary<LoreKey, LoreDef> lore = [];
-        foreach (string folder in packFolders)
+        foreach ((int number, string folder) in packFolders.Index())
         {
+            if (number == 1)
+            {
+                records.Kept.Clear();
+            }
+
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
             string rulesFile = Path.Combine(folder, "rules.json");
             rules = File.Exists(rulesFile) ? Read<GameRules>(rulesFile, problems) : rules;

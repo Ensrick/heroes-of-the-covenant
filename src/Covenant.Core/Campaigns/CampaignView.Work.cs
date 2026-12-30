@@ -32,7 +32,7 @@ public partial class CampaignView
     private int FreeToGoFrom(Site site, int idle)
     {
         PlaceKind kind = PlaceOf(site).Kind;
-        return site.Owner == Player.Nobody || kind is not (PlaceKind.Town or PlaceKind.Village) || site.KeepsEveryone || site.Rests > 0
+        return site.Owner == Player.Nobody || kind is not (PlaceKind.Town or PlaceKind.Village) || site.KeepsEveryone || site.IsDamaged
             || (kind == PlaceKind.Town && AttitudeAt(site, site.Owner) == Attitude.Hostile) ? 0
             : Math.Max(0, Math.Min(site.Followers - site.Settled, idle) - (kind == PlaceKind.Village ? Content.Rules.Followers.VillageKeeps : 0));
     }
@@ -109,7 +109,8 @@ public partial class CampaignView
         Goods forSale = default;
         foreach (Site hamlet in places)
         {
-            if (PlaceOf(hamlet).Raw is { } raw)
+            // Nobody gets anything out of the land while the hamlet lies in ruins.
+            if (PlaceOf(hamlet).Raw is { } raw && hamlet.Ruins == 0)
             {
                 Site? market = MarketOf(hamlet, places);
                 (int gold, Goods goods) = market is null ? default : LeftAt(market, WorkedUp(raw, standing[market]));

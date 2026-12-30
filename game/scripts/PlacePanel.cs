@@ -110,6 +110,8 @@ internal sealed partial class PlacePanel : VBoxContainer
             isLair || place.Healing == 0 ? string.Empty : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.",
             place.BringsBack ? FallenText.OfPlace : string.Empty,
             isTight ? folk : string.Empty,
+            isCrowded ? CastleText.About(campaign, site) : string.Empty,
+            isCrowded ? CastleText.Rewards(campaign, site) : string.Empty,
         ];
         _name.TooltipText = string.Join('\n', explanation.Where(part => part.Length > 0));
 
@@ -132,9 +134,24 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add(HamletText.Describe(campaign, site));
         }
 
-        if (CastleText.About(campaign, site) is { Length: > 0 } lord)
+        if (CastleText.About(campaign, site, isCrowded) is { Length: > 0 } lord)
         {
             lines.Add(lord);
+        }
+
+        if (CastleText.Rewards(campaign, site, isCrowded) is { Length: > 0 } rewards)
+        {
+            lines.Add(rewards);
+        }
+
+        if (CastleText.Siege(campaign, site) is { Length: > 0 } siege)
+        {
+            lines.Add(siege);
+        }
+
+        if (CastleText.Riders(campaign, site) is { Length: > 0 } riders)
+        {
+            lines.Add(riders);
         }
 
         AddNews(campaign, site, isOurs, isCrowded, lines);
@@ -182,7 +199,7 @@ internal sealed partial class PlacePanel : VBoxContainer
                 Squad guard = _there[number];
                 UnitDef unit = campaign.Content.Units[guard.Unit];
                 card.Show(stateOf(guard));
-                card.TooltipText = (number < site.Guards.Count ? string.Empty : "Home defence\n") + EffectText.Describe(
+                card.TooltipText = (number < site.Guards.Count ? string.Empty : number < site.Guards.Count + site.Home.Count ? "Home defence\n" : "Rides out to protect the land\n") + EffectText.Describe(
                     campaign.Content, unit, guard.Level, default, owner: site.Owner == Player.Nobody ? null : campaign.State.Players[site.Owner].Faction, faith: guard.Faith,
                     title: campaign.TitleOf(guard, site.Owner, site));
             }

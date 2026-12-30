@@ -92,6 +92,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             _ => command switch
             {
                 MoveArmy move => Move(move),
+                RideOut order => Send(order),
+                Besiege order => Begin(order),
+                SackPlace order => Sack(order),
                 ArrangeArmy order => Arrange(order),
                 RecruitSquad order => Recruit(order),
                 ConstructBuilding order => Construct(order),
@@ -128,13 +131,22 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         };
         if (refusal is null)
         {
-            WelcomeCastles();
-            LookAround();
-            FollowPlan();
-            KeepChronicles();
+            SeeWhatFollows();
         }
 
         return new CommandResult(refusal, [.. _events]);
+    }
+
+    /// <summary>What happens by itself after everything that somebody has done, and after every battle, whoever led it.</summary>
+    private void SeeWhatFollows()
+    {
+        WelcomeCastles();
+        ThankArmies();
+        ComeHome();
+        LiftSieges();
+        LookAround();
+        FollowPlan();
+        KeepChronicles();
     }
 
     /// <summary>Sets up the battle that is waiting. The same campaign always produces the same battlefield and dice.</summary>
@@ -155,10 +167,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         _events.Clear();
         Finish(battle, State.Pending);
-        WelcomeCastles();
-        LookAround();
-        FollowPlan();
-        KeepChronicles();
+        SeeWhatFollows();
         return new CommandResult(null, [.. _events]);
     }
 
@@ -235,9 +244,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     private string? Move(MoveArmy move)
     {
-        if (FindArmy(move.Army) is not { } army || army.Owner != State.ActivePlayer)
+        // Castles decide for themselves, after everybody has had their turn.
+        if (FindArmy(move.Army) is not { } army || (army.Castle is null ? army.Owner : Player.Nobody) != State.ActivePlayer)
         {
-            return "refusal.not-your-army";
+            return FindArmy(move.Army) is { Castle: not null } riders && riders.Owner == State.ActivePlayer ? "refusal.riders" : "refusal.not-your-army";
         }
 
         List<Squad> marching = [.. army.Squads.Where(squad => move.Squads?.Contains(squad.Id) ?? true)];
@@ -248,14 +258,19 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         // The path is the one that the player has seen, even if it leads into the unknown.
         CampaignView known = KnownTo(army.Owner);
-        if (known.SiteAt(Map.Grid.Wrap(move.To)) is { } castle && known.IsAtPeace(castle))
+        if (known.AreRidersInTheWay(army, Map.Grid.Wrap(move.To)))
         {
-            return "refusal.at-peace";
+            return "refusal.riders";
         }
 
         if (known.PlanTravel(army, move.To, marching) is not { } plan)
         {
             return "refusal.no-path";
+        }
+
+        if (plan is { EndsAtGate: true, Steps: 0 })
+        {
+            return known.IsAtPeace(known.SiteAt(plan.Path.Destination)!) ? "refusal.at-peace" : "refusal.siege";
         }
 
         if (plan.ReachableSteps == 0)
@@ -289,7 +304,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (PathStep step in plan.Path.Steps.Take(plan.ReachableSteps))
         {
             // Whoever did not know of the castle looks for another way as soon as they see it.
-            if (SiteAt(step.Point) is { } inTheWay && IsAtPeace(inTheWay))
+            if (SiteAt(step.Point) is { } inTheWay && (IsAtPeace(inTheWay) || IsShutTo(army.Owner, inTheWay)))
             {
                 return false;
             }
@@ -302,7 +317,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 return false;
             }
 
-            if (step.Point == plan.Path.Destination && ArmyAt(step.Point) is { } friend)
+            if (step.Point == plan.Path.Destination && army.Castle is null && ArmyAt(step.Point) is { } friend)
             {
                 Merge(army, friend);
                 TakeArtifacts(friend);
@@ -312,16 +327,16 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             GridPoint from = army.Position;
             army.Position = step.Point;
             _events.Add(new ArmyMoved(army.Id, from, step.Point));
-            bool isConquest = SiteAt(army.Position) is { } place && place.Owner != army.Owner;
+            bool isConquest = SiteAt(army.Position) is { } place && place.Owner != army.Owner && !Raids.PassesBy(this, army, place);
             Occupy(army);
             if (isConquest)
             {
                 CheckDefeats();
             }
 
-            if (State.Winner is not null || FindArmy(army.Id) is null)
+            if (State.Winner is not null || FindArmy(army.Id) is null || (isConquest && army.IsGoingHome))
             {
-                // It was the last town of the last rival, or creatures have settled there.
+                // It was the last town of the last rival, or creatures have settled there, or raiders have done what they came for.
                 return false;
             }
 
@@ -389,6 +404,16 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         bool isLair = PlaceOf(site).Kind == PlaceKind.Lair;
+        if (army is { Owner: Player.Nobody, Castle: not null })
+        {
+            if (!Raids.PassesBy(this, army, site))
+            {
+                Raid(army, site);
+            }
+
+            return 0;
+        }
+
         if (army.Owner == Player.Nobody)
         {
             if (!isLair)
@@ -411,6 +436,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             State.Players[army.Owner].Cleared.Add(site.Id);
         }
 
+        if (isLair && site.EmptyUntil is null)
+        {
+            Owe(site, army.Owner);
+        }
+
         int loot = site.Loot + FixedMath.ApplyBasisPoints(site.Loot, BenefitsOf(army.Squads).Sum(benefit => benefit.Loot));
         Earn(army.Owner, loot, GoldReason.Loot, to: army);
         site.Loot = 0;
@@ -419,6 +449,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         int loser = site.Owner;
         ChangeOwner(site, army.Owner);
         Scatter(site, loser);
+        site.TakenOn = State.ActivePlayer == army.Owner ? State.Turn : null;
         return loot;
     }
 
@@ -427,15 +458,19 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     {
         _events.Add(new SiteTaken(site.Id, site.Owner, owner));
         EndGoal(site);
+        site.TakenFrom = site.Owner == Player.Nobody ? site.TakenFrom : site.Owner;
         site.Owner = owner;
         site.Recruited = 0;
         ForgetDeeds(site);
         site.Settled = 0;
         site.KeepsEveryone = false;
+        site.TakenOn = null;
+        site.Siege = null;
         site.Vision = null;
         site.Work.Clear();
         PassOnWorks(site);
         LoseHome(site);
+        LoseRiders(site);
     }
 
     private string? Recruit(RecruitSquad order)
@@ -505,6 +540,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     /// <returns>The army that it belongs to now.</returns>
     private Army Gather(Site site, Squad squad)
     {
+        if (ArmyAt(site.Position) is { Castle: not null } riders)
+        {
+            MakeRoom(riders);
+        }
+
         if (ArmyAt(site.Position) is not { } host)
         {
             host = new Army { Id = State.TakeId(), Owner = site.Owner, Position = site.Position, Squads = [] };
@@ -583,7 +623,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         WriteBack(battle, Battle.Defender, defenders);
         List<Squad> fought = [.. attacker.Squads, .. defenders];
         HashSet<int> injured = [.. battle.Squads.Where(battle.Recovers).Select(squad => squad.SquadId)];
-        foreach (List<Squad>? group in new[] { attacker.Squads, defenders, defendingArmy?.Squads, site?.Guards, site?.Home })
+        foreach (List<Squad>? group in new[] { attacker.Squads, defenders, defendingArmy?.Squads, site?.Guards, site?.Home, site?.Riders })
         {
             group?.RemoveAll(squad => squad.FigureHealth.Count == 0);
         }
@@ -645,9 +685,14 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             Defending = defending.After(fought.Skip(attacking.Squads)),
             Learned = learned,
         });
+        if (attacker.Squads.Count == 0)
+        {
+            TakeFromRaiders(attacker, defender, defendingArmy);
+        }
+
         RemoveIfEmpty(attacker);
         RemoveIfEmpty(defendingArmy);
-        if (attacker.Squads.Count > 0 && State.Armies.Find(army => army != attacker && army.Position == attacker.Position) is { } others)
+        if (attacker is { Castle: null, Squads.Count: > 0 } && State.Armies.Find(army => army != attacker && army.Position == attacker.Position) is { } others)
         {
             // Those who marched off to attack did not get away from the others, so they are one army again.
             Merge(attacker, others);
@@ -661,6 +706,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     {
         Lose(site?.Guards);
         Lose(site?.Home);
+        Lose(site?.Riders);
         if (defendingArmy is { Squads.Count: > 0 })
         {
             if (RefugeOf(defendingArmy, attacker) is { } refuge)
@@ -678,10 +724,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             }
         }
 
+        int carried = defendingArmy is { Squads.Count: 0 } ? TakeFromRaiders(defendingArmy, attacker.Owner, attacker) : 0;
         RemoveIfEmpty(defendingArmy);
         _events.Add(new ArmyMoved(attacker.Id, attacker.Position, target));
         attacker.Position = target;
-        return Occupy(attacker);
+        return carried + Occupy(attacker);
 
         // Whoever has nowhere to go is lost, even if they left the field alive.
         static void Lose(List<Squad>? squads)
@@ -877,6 +924,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             AdoptStrangers(State.ActivePlayer);
         }
 
+        State.Sites.ForEach(site => site.TakenOn = null);
         int next = State.ActivePlayer + 1;
         while (next < State.Players.Count && State.Players[next].IsDefeated)
         {
@@ -913,13 +961,15 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         ReturnHome(Player.Nobody);
         HashSet<int> hungry = [.. Enumerable.Range(0, State.Players.Count).Where(player => HungerOf(player).Missing > 0)];
         foreach (Squad squad in State.Sites.Where(site => !hungry.Contains(site.Owner)).SelectMany(site => site.Guards)
-            .Concat(State.Sites.SelectMany(site => site.Home)).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
+            .Concat(State.Sites.SelectMany(site => (Squad[])[.. site.Home, .. site.Riders])).Concat(State.Armies.Where(army => army.Owner == Player.Nobody || army.Castle is not null).SelectMany(army => army.Squads)))
         {
             Heal(squad, Content.Rules.HealingPerTurn);
         }
 
+        Repair(Player.Nobody);
         Wild.GrowStronger(this);
         Wild.StirLairs(this, _events);
+        Raids.SetOut(this, _events);
     }
 
     /// <summary>The armies of a player can march again, and flee again.</summary>
@@ -930,6 +980,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             army.HasFled = false;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.March);
             army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday, squad.HealedToday, squad.Mana) = (Content.Units[squad.Unit].March + gained, false, false, FullMana(owner, squad)));
+        }
+
+        foreach (Squad squad in State.Sites.Where(site => site.Owner == owner).SelectMany(site => site.Riders))
+        {
+            squad.Movement = Content.Units[squad.Unit].March;
         }
     }
 
@@ -964,7 +1019,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
         {
             site.Recruited = 0;
-            site.IsResting = site.Rests > 0;
+            site.IsResting = site.IsDamaged;
         }
 
         Player player = State.Players[active];
@@ -978,7 +1033,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             GoHungry(active, hunger);
         }
 
-        foreach (Army army in State.Armies.Where(army => army.Owner == active && HasBeenPaid(army)))
+        foreach (Army army in State.Armies.Where(army => army.Obeys(active) && HasBeenPaid(army)))
         {
             int shelter = SiteAt(army.Position) is { } site && site.Owner == active ? PlaceOf(site).Healing : 0;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);

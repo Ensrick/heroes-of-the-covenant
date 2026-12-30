@@ -1924,7 +1924,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(SaidInDialog($"{town.Name} is yours: {BattleNews.Brings(session.View, town)}.") && SaidInDialog($"{session.NameOf(rival.Owner)} got away. Your army can go on in the next turn."),
             $"the window after a battle says first what was won, and who got away, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(session.Truth.State.Armies.Contains(rival) && session.Truth.State.Winner is null, "a rival who cannot win gets away once");
-        await Choose("Continue");
+        await Choose("Keep");
 
         // Another army would not have to rest, and could catch them now.
         Arrange(session, () => session.HumanArmies.Single().Squads.ForEach(squad => squad.Movement = session.Content.Units[squad.Unit].March));

@@ -75,7 +75,7 @@ internal static class KitLots
         }
 
         int? perTurn = null;
-        return campaign.State.Armies.Where(army => army.Owner == player && army != leading).Select(NextIn).FirstOrDefault(order => order is not null);
+        return campaign.State.Armies.Where(army => army.Obeys(player) && army != leading).Select(NextIn).FirstOrDefault(order => order is not null);
 
         CampaignCommand? NextIn(Army army)
         {

@@ -872,10 +872,14 @@ public partial class Main : Node
         bool isSelected = Selected?.Position == tile;
         if (view.ArmyAt(tile) is { } army)
         {
-            if (army.Owner == _session.HumanPlayer)
+            if (army.Obeys(_session.HumanPlayer))
             {
                 Select(army);
                 found = Message;
+            }
+            else if (army.Owner == _session.HumanPlayer)
+            {
+                found = CastleText.OfRiders(view, army);
             }
             else
             {
@@ -1559,12 +1563,13 @@ public partial class Main : Node
     {
         if (_world.Plan is not { } plan)
         {
-            return Text(_session.View.SiteAt(tile) is { } site && _session.View.IsAtPeace(site) ? "refusal.at-peace" : "refusal.no-path");
+            return Text(_session.View.ArmyAt(tile) is { Castle: not null } riders && riders.Owner == _session.HumanPlayer ? "refusal.riders" : "refusal.no-path");
         }
 
         PlayerView view = _session.View;
-        string time = plan.ReachableSteps == plan.Path.Steps.Count ? "Reachable this turn." : "Takes more than one turn. The army marches on by itself when you end your turn.";
+        string time = plan.ReachableSteps == plan.Steps ? "Reachable this turn." : "Takes more than one turn. The army marches on by itself when you end your turn.";
         return !view.IsExplored(tile) ? $"{time} Nobody has seen this land yet, so the way may turn out longer."
+            : plan.EndsAtGate ? plan.Steps == 0 ? CastleText.AtGate(view, view.SiteAt(tile)!) : $"{time} {CastleText.AtGate(view, view.SiteAt(tile)!)}"
             : plan.EndsInBattle ? $"{time} {CompareStrength(marching, view.DefendersAt(tile))}"
                 + (view.IsInSight(tile) ? string.Empty : $" That was on turn {view.SeenOn(view.SiteAt(tile)!)}.")
             : view.ArmyAt(tile) is null ? time
@@ -1577,7 +1582,13 @@ public partial class Main : Node
     /// <param name="isSure">Whether the player has agreed already to what somebody loses who marches.</param>
     private void Travel(Army army, GridPoint tile, bool isSure = false)
     {
-        if (!isSure && AsksAboutStudies(() => Travel(army, tile, isSure: true)))
+        if (StandsAtGate(army, tile))
+        {
+            AskToBesiege(army, tile);
+            return;
+        }
+
+        if (!isSure && (AsksAboutStudies(() => Travel(army, tile, isSure: true)) || AsksAboutSiege(army, tile, () => Travel(army, tile, isSure: true))))
         {
             return;
         }
@@ -1605,7 +1616,7 @@ public partial class Main : Node
         string stop = result.Events.OfType<ArmyHalted>().SingleOrDefault() is { } halted ? Explain(halted)
             : _session.View.PlanTravel(Selected, tile) is null && Selected.Position != tile ? Text("refusal.no-path")
             : string.Empty;
-        if (stop.Length == 0 && _session.View.State.Pending is null && Selected.Position != tile)
+        if (stop.Length == 0 && _session.View.State.Pending is null && Selected.Position != tile && !IsAtGate(Selected, tile))
         {
             SetGoal(Selected.Id, tile);
             ShowGoal();
@@ -1619,7 +1630,7 @@ public partial class Main : Node
         else
         {
             bool isNew = result.Events.OfType<SiteTaken>().Any(taken => taken.To == _session.HumanPlayer && taken.Site == _session.View.SiteAt(tile)?.Id);
-            SeeWhatHappened(() => Visit(tile, isNew));
+            SeeWhatHappened(() => HearThanks(result, () => AskAboutSpoils(result, () => Visit(tile, isNew))));
         }
     }
 
@@ -1631,6 +1642,12 @@ public partial class Main : Node
     private void Visit(GridPoint tile, bool isNew)
     {
         PlayerView view = _session.View;
+        if (Selected is { } besieger && StandsAtGate(besieger, tile))
+        {
+            WhenArrived(() => AskToBesiege(besieger, tile));
+            return;
+        }
+
         if (Selected is { } army && HasMet(army, tile))
         {
             Meet(army, isFollowed: true);
@@ -1681,7 +1698,8 @@ public partial class Main : Node
 
     private IEnumerable<string> DescribeFinds(CommandResult result) =>
         result.Events.OfType<ArtifactTaken>().Where(taken => taken.Player == _session.HumanPlayer)
-            .Select(taken => $"You find an artifact. {EffectText.Describe(_session.Content.Artifacts[taken.Artifact])}.");
+            .Select(taken => $"You find an artifact. {EffectText.Describe(_session.Content.Artifacts[taken.Artifact])}.")
+            .Concat(RewardsIn(result).Select(reward => CastleText.Thanks(_session.View, reward)));
 
     /// <summary>Those who carried out an order stay selected, whichever army they belong to now.</summary>
     private void FollowSelected(CommandResult result)
@@ -1988,7 +2006,8 @@ public partial class Main : Node
 
         // Whatever nobody expects comes first.
         IEnumerable<Control> rest = Joined(details) is { Length: > 0 } text ? [Words(text)] : [];
-        _dialog.Ask(title, string.Empty, GoOn, Above([Words(Joined(news)), .. PickersOf(result), .. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left, StrengthNow(side, left), squad => LearningText.About(_session.View, battle, squad)))]), ("Continue", GoOn));
+        _dialog.Ask(title, string.Empty, GoOn, Above([Words(Joined(news)), .. PickersOf(result), .. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left, StrengthNow(side, left), squad => LearningText.About(_session.View, battle, squad)))]), [(TakenIn(result) is null ? "Continue" : Keep, GoOn), .. WaysToSack(result)]);
+        _dialog.AnswerByEnter(GoOn);
         NoteCaptives(result);
         KeepInView(battle.Target, isAlone: true);
 
@@ -2011,6 +2030,7 @@ public partial class Main : Node
     {
         LordFell fell when fell.Player != _session.HumanPlayer => $"The lord of {_session.NameOf(fell.Player)} has fallen.",
         PlayerDefeated beaten => $"{_session.NameOf(beaten.Player)} is out of the game.",
+        SiegeEnded ended when ended.Player == _session.HumanPlayer => $"The siege of {_session.View.State.Sites.Find(site => site.Id == ended.Site)?.Name ?? "the castle"} is over, and the siege equipment is lost.",
         _ => null,
     };
 
@@ -2123,6 +2143,12 @@ public partial class Main : Node
         PlayerView view = _session.View;
         IReadOnlyList<Squad> free = CampaignView.FreeToMarch(army);
         if (free.Count == 0)
+        {
+            return false;
+        }
+
+        // Whoever besieges a castle has something to do. The list has a line of its own for that.
+        if (view.BesiegedBy(army) is not null)
         {
             return false;
         }
@@ -2248,7 +2274,7 @@ public partial class Main : Node
 
         _world.ShowMarch(result.Events);
         Army? there = _session.View.FindArmy(id);
-        if (there is null || there.Position == goal)
+        if (there is null || there.Position == goal || IsAtGate(there, goal))
         {
             _goals.Remove(id);
         }
@@ -2277,14 +2303,24 @@ public partial class Main : Node
         }
 
         RefreshWorld();
-        SeeWhatHappened(() =>
+        SeeWhatHappened(() => HearThanks(result, () => AskAboutSpoils(result, () =>
         {
             // Before those whom it has reached go on, the player can deal with them.
-            if (_session.View.FindArmy(id) is { } arrived && HasMet(arrived, goal))
+            if (_session.View.FindArmy(id) is not { } arrived)
+            {
+                return;
+            }
+
+            if (HasMet(arrived, goal))
             {
                 Meet(arrived, isFollowed: false);
             }
-        });
+            else if (StandsAtGate(arrived, goal))
+            {
+                ShowArmy(arrived);
+                WhenArrived(() => AskToBesiege(arrived, goal));
+            }
+        })));
         return news.Length == 0 && !_dialog.Visible && !IsArriving;
     }
 
@@ -2342,9 +2378,18 @@ public partial class Main : Node
             case BattleResolved battle when battle.Defender == _session.HumanPlayer || _session.View.IsInSight(battle.Target):
                 _world.Focus(battle.Target);
                 Say(Report(battle));
+                if (battle.Attacker == _session.HumanPlayer)
+                {
+                    _news.Add(new News(Report(battle), battle.Target, "riders from your castle"));
+                }
+
                 return BattleReportSeconds;
             case SiteTaken taken when taken.From == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Kind != PlaceKind.Lair:
                 _news.Add(TakenBy(taken.To, SiteNamed(taken.Site)));
+                break;
+            case SiteTaken taken when taken.To == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Kind != PlaceKind.Castle:
+                // In the turn of others only those who ride out of castles take anything for the player.
+                _news.Add(new News($"{SiteNamed(taken.Site).Name} is yours again.", SiteNamed(taken.Site).Position, "riders from your castle won it back"));
                 break;
             case CastleJoined joined when joined.Player == _session.HumanPlayer:
                 _news.Add(new News($"The lord of {SiteNamed(joined.Site).Name} joins you.", SiteNamed(joined.Site).Position));
@@ -2366,6 +2411,16 @@ public partial class Main : Node
                 break;
             case DeedDone done when done.Victim == _session.HumanPlayer:
                 _news.Add(NewsOf(done, SiteNamed(done.Site)));
+                break;
+            case SiegeBegan siege when SiteNamed(siege.Site) is { } besieged && besieged.Owner == _session.HumanPlayer:
+                _news.Add(new News($"Besieged: {besieged.Name}", besieged.Position, $"by {_session.NameOf(siege.Player)}")
+                {
+                    Sentence = $"{_session.NameOf(siege.Player)} besieges {besieged.Name}.",
+                    Explanation = CastleText.Siege(_session.View, besieged),
+                });
+                break;
+            case PlaceRaided raided when raided.Victim == _session.HumanPlayer:
+                _news.Add(NewsOf(raided, SiteNamed(raided.Site)));
                 break;
             case TravellerArrived arrived when arrived.Player == _session.HumanPlayer:
                 // Only the owner of the place hears of them. It is theirs, unless they have lost it since.
@@ -2870,6 +2925,7 @@ public partial class Main : Node
         _recruit.TooltipText = _recruit.Disabled ? DeedText.WhyNoRecruits(site) : string.Empty;
         _followers.Visible = isOurs && place.IsSettled;
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
+        DressImprove(site, isOurs);
         SmithText.Dress(_equip, campaign, site, isOurs);
         HealerText.Dress(_healers, campaign, site, isOurs);
         StudyText.Dress(_study, campaign, site, isOurs);
@@ -2888,9 +2944,9 @@ public partial class Main : Node
         RefreshPeople(site);
         RefreshDeeds(site);
 
-        // What a rogue can do or has done there needs a button or a line more, and the list above the panel has news of it. In a window
-        // lower than this there would be no room for both.
-        const int HighEnoughForDeeds = 600;
+        // What a rogue can do or has done there needs a button or a line more, and the list above the panel has news of it. A castle has much to
+        // tell as well. In a window lower than this there would be no room for both.
+        const int HighEnough = 600;
         bool hasDeeds = _deeds.Visible || campaign.IsOnWatch(site) || DeedText.AboutPlace(campaign, site, isOld: false).Any();
         _placePanel.Show(
             campaign,
@@ -2904,7 +2960,7 @@ public partial class Main : Node
 
             // The list has the same warning, and with the largest text a line more here would take its room.
             warning: isOurs && !_dialog.IsCrowded ? ServiceText.AtPlace(_session, site) : string.Empty,
-            isCrowded: _dialog.IsCrowded || (hasDeeds && GetViewport().GetVisibleRect().Size.Y < HighEnoughForDeeds));
+            isCrowded: _dialog.IsCrowded || ((hasDeeds || place.Kind == PlaceKind.Castle) && GetViewport().GetVisibleRect().Size.Y < HighEnough));
     }
 
     /// <summary>In few words, to go on after the name of a place.</summary>
@@ -2925,6 +2981,9 @@ public partial class Main : Node
         TooFar => "This army cannot get any closer this turn. It marches on by itself when you end your turn.",
         "refusal.no-path" => "There is no way to get there.",
         "refusal.at-peace" => "The lord of this castle lives in peace. Nobody can attack or enter it.",
+        "refusal.siege" => "The gate of this castle is shut. Nobody can attack it without siege equipment.",
+        "refusal.sack" => "Only in the turn in which you take a place can you pillage or raze it.",
+        "refusal.riders" => "These riders protect the land of their castle by themselves. Nobody can order them or join them.",
         "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",
         "refusal.battle-pending" => "A battle has to be fought first.",
         "refusal.no-battle" => "There is no battle to fight.",
@@ -3087,6 +3146,7 @@ public partial class Main : Node
         HFlowContainer placeButtons = new();
         _recruit = Widgets.Button("Recruit", AskWhomToRecruit);
         _build = Widgets.Button("Enter town", EnterTown);
+        _improve = Widgets.Button(string.Empty, AskToImprove);
         _followers = Widgets.Button("Followers", AskAboutFollowers);
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
         _equip = Widgets.Button("Equip", AskWhomToEquip);
@@ -3114,7 +3174,7 @@ public partial class Main : Node
 
         placeColumn.AddChild(inTown);
         placeColumn.AddChild(_theirPeople);
-        foreach (Button button in (Button[])[_recruit, _returns, _followers, _travellers, _ways, _deeds])
+        foreach (Button button in (Button[])[_recruit, _improve, _returns, _followers, _travellers, _ways, _deeds])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);

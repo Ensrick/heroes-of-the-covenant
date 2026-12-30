@@ -40,7 +40,7 @@ public sealed class ConstructionTests : IDisposable
         Assert.All(buildings.Where(building => building.Tier == BuildingDef.HighestTier), building => Assert.Equal(buildings.Max(other => other.Turns), building.Turns));
 
         // The step to a town is the largest thing of all. Something small is there for whoever does not want to wait.
-        Assert.All(Content.Places.Values.Select(place => place.Grows).OfType<GrowthDef>(), growth => Assert.True(growth.Turns > buildings.Max(building => building.Turns)));
+        Assert.All(Content.Places.Values.Where(place => place.IsSettled).Select(place => place.Grows).OfType<GrowthDef>(), growth => Assert.True(growth.Turns > buildings.Max(building => building.Turns)));
         Assert.Contains(buildings, building => building.Turns == 1);
         Assert.All(buildings.Where(building => building.Turns < 3), building => Assert.NotNull(building.After ?? (building.Training > 0 ? building.Id : null)));
     }

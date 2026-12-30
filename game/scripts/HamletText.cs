@@ -17,6 +17,11 @@ internal static class HamletText
             return "What they make here needs no more work. It comes to its owner every turn.";
         }
 
+        if (site.Ruins > 0)
+        {
+            return $"There is no {raw.Name} until it is repaired.";
+        }
+
         bool isOurs = site.Owner == campaign.Viewer;
         RawGoods goods = campaign.RawGoodsOf(site, campaign.Viewer);
         if (goods.Market is { } market && (goods.Income, goods.Yields) == (raw.Income, raw.Yields))
@@ -63,7 +68,7 @@ internal static class HamletText
         ];
         return missing switch
         {
-            [] => market.Rests > 0 ? $" {market.Name} is damaged and makes nothing but food of it." : string.Empty,
+            [] => market is { Rests: > 0 } or { Ruins: > 0 } ? $" {market.Name} is damaged and makes nothing but food of it." : string.Empty,
             [var (name, amount)] => $" With {EffectText.A(name)} in {market.Name}: {amount} instead.",
             _ => $" With buildings in {market.Name}: {EffectText.Listed([.. missing.Select(part => isOurs ? $"{part.Amount} ({part.Name})" : part.Amount)])} instead.",
         };

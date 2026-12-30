@@ -80,14 +80,29 @@ internal static class DeedText
     public static string WhatHelps(DeedRules rules) =>
         $"Whoever did it cannot walk on before their next turn, and is still within {EffectText.Distance(rules.Reach)} of it. Guards who are hard to see make it harder the next time.";
 
-    /// <summary>What a deed has left at a place, one line each.</summary>
+    /// <summary>For the button that pillages or razes a place: what it brings, and in the second line for how long the place suffers from it.</summary>
+    public static string Way(string name, int gold, int turns) => $"{name}{(gold > 0 ? $": {EffectText.Gold(gold)} gold" : string.Empty)}\n{Turns(turns)} to repair";
+
+    /// <summary>What has come of it.</summary>
+    public static string Report(PlaceSacked sacked, string place) =>
+        $"You have {(sacked.IsRazed ? "razed" : "pillaged")} {place}{(sacked.Gold > 0 ? $" and taken {EffectText.Gold(sacked.Gold)} gold" : string.Empty)}. It takes {Turns(sacked.Turns)} to repair it.";
+
+    /// <summary>What the owner of a place hears of raiders, in the same three parts.</summary>
+    public static (string Text, string Detail, string Whole) News(PlaceRaided raided, string place)
+    {
+        string gold = raided.Gold > 0 ? $"{EffectText.Gold(raided.Gold)} gold" : "no gold";
+        return ($"{(raided.IsRazed ? "Razed" : "Pillaged")}: {place}", $"{gold} lost, {Turns(raided.Turns)} to repair",
+            $"Raiders have {(raided.IsRazed ? "razed" : "pillaged")} {place} and taken {gold}. It takes {Turns(raided.Turns)} to repair it. Whoever beats them on their way home gets what they carry.");
+    }
+
+    /// <summary>What a deed or a raid has left at a place, one line each.</summary>
     /// <param name="isOld">Whether the player remembers the place from an earlier turn.</param>
     public static IEnumerable<string> AboutPlace(PlayerView view, Site site, bool isOld)
     {
-        if (site.Rests > 0 && !isOld)
+        if (site is { Rests: > 0 } or { Ruins: > 0 } && !isOld)
         {
             int left = view.DamagedFor(site);
-            yield return $"Damaged: it makes nothing but food, and nobody joins or builds here. {(left == 1 ? "1 turn" : $"{left} turns")} to go.";
+            yield return $"Damaged: {(site.Ruins > 0 && view.PlaceOf(site).Raw is not null ? "nothing comes from here" : "it makes nothing but food, and nobody joins or builds here")}. {(left == 1 ? "1 turn" : $"{left} turns")} to go.";
         }
         else if (site.IsResting)
         {

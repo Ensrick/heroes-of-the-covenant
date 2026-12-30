@@ -71,7 +71,7 @@ public sealed class GameSession
     /// <summary>Everything, even what the player cannot know. Only tests may look at it.</summary>
     internal Campaign Truth { get; }
 
-    public IEnumerable<Army> HumanArmies => View.State.Armies.Where(army => army.Owner == HumanPlayer);
+    public IEnumerable<Army> HumanArmies => View.State.Armies.Where(army => army.Obeys(HumanPlayer));
 
     /// <summary>All places of the human but lairs. An empty one is not worth a look.</summary>
     public IEnumerable<Site> HumanPlaces =>

@@ -269,7 +269,8 @@ internal sealed partial class SmokeTest
         await ClickOn(hamlet.Position, with: MouseButton.Right);
         await ClickOn(hamlet.Position, with: MouseButton.Right);
         Check(main.World.Answer is null || !main.World.IsMarching, "nobody has arrived who is still on the way");
-        await WaitUntil(() => !main.World.IsMarching);
+        await WaitUntil(() => !main.World.IsMarching && main.Dialog.Visible);
+        await Choose("Keep");
         Check(hamlet.Owner == session.HumanPlayer && main.World.Answer is { } taken && taken.Title == $"{hamlet.Name} is yours" && taken.Detail.Length > 0,
             $"the map says that the hamlet belongs to the player now, not \"{main.World.Answer}\"");
         await Photograph("arrived-hamlet");

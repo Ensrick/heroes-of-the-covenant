@@ -129,14 +129,20 @@ public partial class Main
             }
         }
 
+        foreach (TurnRow reward in RewardsWaiting())
+        {
+            yield return reward;
+        }
+
         if (CastleToWin(home) is { } castle)
         {
             yield return castle;
         }
 
-        foreach (Site site in prey.Where(site => !named.Contains(site.Id)).Take(MostPrey))
+        foreach (Site site in prey.Where(site => !named.Contains(site.Id) && site.Siege?.Player != _session.HumanPlayer).Take(MostPrey))
         {
-            yield return new TurnRow(TurnRowKind.Goal, $"Easy to take: {site.Name}", ExpectedAt(site), () => ShowPlace(site));
+            bool isShut = view.IsShutTo(_session.HumanPlayer, site);
+            yield return new TurnRow(TurnRowKind.Goal, $"{(isShut ? "Worth a siege" : "Easy to take")}: {site.Name}", isShut ? $"{ExpectedAt(site)}\n{CastleText.Siege(view, site)}" : ExpectedAt(site), () => ShowPlace(site));
         }
     }
 

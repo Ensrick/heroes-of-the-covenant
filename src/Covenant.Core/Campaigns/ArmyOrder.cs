@@ -12,7 +12,7 @@ internal static class ArmyOrder
     {
         // Everybody begins everywhere in an army as small as this, so its order does not matter.
         int fewest = campaign.Content.Places.Values.Min(place => place.Slots);
-        return campaign.State.Armies.Where(army => army.Owner == player && army.Squads.Count > fewest)
+        return campaign.State.Armies.Where(army => army.Obeys(player) && army.Squads.Count > fewest)
             .Select(army => NextMove(campaign, army)).FirstOrDefault(move => move is not null);
     }
 

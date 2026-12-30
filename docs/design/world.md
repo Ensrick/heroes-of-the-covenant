@@ -639,13 +639,20 @@ The numbers and the types are `captives` in `content/base/rules.json`.
 - A lord at peace joins a player by themselves once the land around is safe: all lairs there cleared, and all hamlets and
   villages there in the hands of that player.
 - When somebody frees a castle, its lord takes up their duties again.
+- Troops ride out of the castles of a player by themselves when they see an enemy in their land, to stop the attack or to
+  win back what was lost. The garrison stays.
 - Whoever holds a castle keeps hold of the land around it.
+- Marauders send parties from their castles to raid hamlets and villages. They usually pillage them, and may raze them when
+  little is left to take.
+- Whoever takes a place chooses to keep, pillage or raze it.
+- Castles can be improved with time. Lords give random rewards to whoever comes back from the lairs in their land.
+- A castle is hard to take. That needs a siege, with siege equipment.
 
 **Provisional**
 
 - The land of a castle is everything up to 15 tiles away as the crow flies. It ends halfway to the next castle.
-- Nobody can enter a castle at peace, so armies go around it. Whoever sees one hears from its lord of every place in its
-  land. The panel of the castle and the list of what to do say what is left.
+- Nobody can enter a castle at peace, so armies go around it. One that is sent there stops beside it. Whoever sees one
+  hears from its lord of every place in its land. The panel of the castle and the list of what to do say what is left.
 - Towns and temples in that land do not count. A lair counts once somebody has beaten those who live there, also when
   others move in later. Nobody has to do anything about a lair where nobody lives.
 - The lord comes with everybody who defends the castle. If a player who holds a castle is out of the game, its lord lives in
@@ -655,19 +662,49 @@ The numbers and the types are `captives` in `content/base/rules.json`.
 - Castles of marauders are far from every start and hold ten to twelve squads, with levels that grow with the distance like
   those of [lairs](#lairs-and-roaming-creatures).
 - Computer players do the same for the lords as you, and leave castles at peace alone.
+- Six mounted squads ride out of every castle of a player, for free and on top of its home defence, which always stays.
+  They are `riders` in `content/base/places.json`. Nobody commands them. When all players have had their turn, they ride
+  against every enemy whom they see in the land of their castle, if they are at least a tenth stronger, and win back what its
+  owner has lost there. Then they go home. Until they are back, they fight as an army of their owner that nobody can order
+  or join.
+- Those who have fallen come back one after the other, every 2 turns. When somebody else takes the castle, the riders are
+  gone, and the new owner gets the first of their own after 5 turns.
+- Marauders raid from their castles from turn 12 on. Every turn the chance is 1 in 10 for each castle that at most six
+  squads set out, as long as no others from there are outside. They go to the closest hamlet or village of any player that
+  they can beat, if there is one within five days' march, and leave those alone that have been razed. The garrison of the
+  castle stays there.
+- Raiders pillage a place and go home. They take what it brings its owner in five turns, if the owner has that much, and
+  for eight turns it brings nothing more than its food, and a hamlet nothing at all. It stays with its owner. Where there is
+  less than half as much to take as usual, because that has been done already or the owner is poor, they raze it instead in
+  one of four cases: that takes 20 turns to repair, and those who live there flee as from a conquered place.
+- They carry the gold to their castle, where it lies until somebody takes the castle. Whoever beats them before gets it.
+- Whoever conquers a hamlet, village, town or castle can keep, pillage or raze it, but only in the same turn. It is the
+  same as what raiders do, and brings the same gold. A castle brings 300 gold, its `plunder`. The place still belongs to
+  whoever has done it. Until it is repaired, nobody comes to defend it. So pillaging costs more than it brings, unless the
+  place would be lost again soon. Computers keep what they conquer, and nobody touches a temple.
+- Nobody can attack a castle that somebody defends without siege equipment, neither one of marauders nor one of a player.
+  An army that goes there stops beside it. For 400 gold it can have the equipment built, which takes three turns. It lasts
+  as long as any army of the same player stays beside the castle, and is lost with the last one. Only one player at a time
+  can besiege a castle.
+- While somebody besieges a castle, nobody who has fallen comes back to it, and no raiders set out from it. Its riders can
+  still ride against the besiegers.
+- Creatures never build anything, so they cannot attack a castle. Where nobody defends one, anybody can walk in.
+- A lord at peace, and one who serves you, has a reward for every lair in their land where you have beaten somebody. An
+  army of yours has to come beside the castle for it, or into it. It is 150 to 350 gold, or in one of three cases
+  weapons and armour for a squad, as good as those in such a lair. When others move into the lair, you can earn it
+  again. The dice are cast when the lair is cleared, so waiting changes nothing.
+- A castle of yours can become larger twice, for gold and time. A strong castle takes 1,500 gold and 10 turns, and has
+  16 squads of home defence and 8 of riders. A great castle takes 4,000 gold and 15 turns more, and has 20 and 10. More
+  squads of both sides fight there at once as well, 24 and 28 instead of 20. The new squads come one after the other.
+  Whoever takes the castle has it as it is.
+- Computer players fetch rewards that are at most a day's march away, and improve one castle after the other when they
+  have a strong army and twice the gold for it.
+- The numbers are `raids`, `sieges` and `rewards` in `content/base/rules.json`, and `grows` in
+  `content/base/places.json`.
 
-**Decided, not built yet**, in this order:
-
-1. Troops ride out of the castles of a player by themselves when they see an enemy in their land, to stop the attack or to
-   win back what was lost. The garrison stays.
-2. Marauders send parties from their castles to raid hamlets and villages. They usually pillage them, and may raze them when
-   little is left to take.
-3. Whoever takes a place chooses to keep, pillage or raze it.
-4. A castle of marauders has to be besieged, with siege equipment. Until then its many defenders make it hard to take.
-5. Castles can be improved with time, and lords give random rewards for what one does for them.
-
-Open: whether the number of castles of marauders is for the whole world, as now, or for each player, and what else it means
-to hold a castle.
+Open: what a larger castle looks like, and what else lords could give or ask for. Which siege equipment there is, who
+builds it and what it does in the battle, because so far it only opens the way to one. Whether the number of castles of
+marauders is for the whole world, as now, or for each player, and what else it means to hold a castle.
 
 ## Artifacts
 

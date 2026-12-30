@@ -24,7 +24,9 @@ internal static class ThemeText
     public static bool IsKnown(GameContent content, Site site) => Themes.Of(content, site) is not null;
 
     /// <summary>What one sees or hears of a band. Empty for the army of a player.</summary>
-    public static string LineOf(GameSession session, Army army) => army.Owner == Player.Nobody ? Themes.LineOf(session.Content, army) : string.Empty;
+    public static string LineOf(GameSession session, Army army) => army.Owner != Player.Nobody ? string.Empty
+        : army.Booty > 0 ? $"They carry {EffectText.Gold(army.Booty)} gold away."
+        : Themes.LineOf(session.Content, army);
 
     /// <summary>For the plate at the mouse, below the numbers. With the largest text there is only room for those.</summary>
     public static string OnPlate(string line, bool isCrowded) => isCrowded ? string.Empty : Widgets.Wrapped(line, LettersOnPlate);

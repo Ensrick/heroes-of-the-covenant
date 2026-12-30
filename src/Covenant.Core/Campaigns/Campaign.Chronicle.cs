@@ -40,7 +40,7 @@ public sealed partial class Campaign
         Chronicle chronicle = State.Players[player].Chronicle;
         chronicle.Since = chronicle.Since == 0 ? State.Turn : chronicle.Since;
         chronicle.MostPlaces = Math.Max(chronicle.MostPlaces, State.Sites.Count(site => site.Owner == player && PlaceOf(site).Kind != PlaceKind.Lair));
-        foreach (Army army in State.Armies.Where(army => army.Owner == player))
+        foreach (Army army in State.Armies.Where(army => army.Obeys(player)))
         {
             if (StrengthOf(army.Squads) > (chronicle.StrongestArmy?.Strength ?? 0))
             {

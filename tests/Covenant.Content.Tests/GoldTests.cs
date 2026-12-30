@@ -16,6 +16,7 @@ public sealed class GoldTests
     private static readonly MapSite Home = new("home", "base:capital", "Home", 4, 4, 0, []);
     private static readonly MapSite Village = new("village", "base:village", "Village", 16, 4, 0, []);
     private static readonly MapSite Away = new("away", "base:capital", "Away", 28, 28, 0, []);
+    private static readonly MapSite Castle = new("castle", "base:castle", "Castle", 30, 6, 0, [new SquadSpec("base:bandit")]);
 
     /// <summary>For every order that costs gold: one that nothing but too little gold stands in the way of, and what it costs.</summary>
     private static readonly Dictionary<Type, Func<Campaign, (CampaignCommand Order, int Price)>> Purchases = new()
@@ -63,6 +64,12 @@ public sealed class GoldTests
             campaign.State.Players[0].Fallen.Add(new FallenHero(1, hero));
             return (new BringBackHero(Home.Id, hero.Id), campaign.PriceOfReturn(hero));
         },
+        [typeof(Besiege)] = campaign =>
+        {
+            Site castle = campaign.State.Sites.Single(site => site.Id == Castle.Id);
+            campaign.State.Armies[0].Position = campaign.Map.Grid.Offset(castle.Position, new GridPoint(1, 0));
+            return (new Besiege(campaign.State.Armies[0].Id, castle.Id), Content.Rules.Sieges!.Price);
+        },
         [typeof(StudySkill)] = campaign =>
         {
             HomeOf(campaign).Buildings.Add("base:military-academy");
@@ -76,7 +83,8 @@ public sealed class GoldTests
     private static readonly Type[] Free =
     [
         typeof(MoveArmy), typeof(ArrangeArmy), typeof(FightAutomatically), typeof(CallOffBuilding), typeof(SetGoal), typeof(KeepFollowers), typeof(PromoteLord),
-        typeof(LearnSkill), typeof(SendFollowers), typeof(AssignWorkers), typeof(DirectFollowers), typeof(GiveSet), typeof(DoDeed), typeof(Scry), typeof(EndTurn),
+        typeof(LearnSkill), typeof(SendFollowers), typeof(AssignWorkers), typeof(DirectFollowers), typeof(GiveSet), typeof(DoDeed), typeof(Scry), typeof(RideOut), typeof(SackPlace),
+        typeof(EndTurn),
     ];
 
     public static TheoryData<Type> Bought => [.. Purchases.Keys];
@@ -195,7 +203,7 @@ public sealed class GoldTests
 
     private static MapFile Map()
     {
-        MapFile map = CampaignTests.Map(Home, Village, Away);
+        MapFile map = CampaignTests.Map(Home, Village, Away, Castle);
         return map with { Starts = [map.Starts[0] with { Squads = [new SquadSpec(Captain), new SquadSpec(Heavy)] }, map.Starts[1]] };
     }
 

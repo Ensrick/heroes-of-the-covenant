@@ -126,6 +126,12 @@ public sealed class CampaignState
                 player.Cleared.ForEach(hash.Add);
             }
 
+            foreach (Debt debt in player.Debts)
+            {
+                hash.Add(debt.Lair);
+                hash.Add(debt.Turn);
+            }
+
             foreach (NewSet set in player.NewSets)
             {
                 hash.Add(set.Squad);
@@ -269,6 +275,12 @@ public sealed class CampaignState
         hash.Add(army.Position.Y);
         hash.Add(army.HasFled ? 1 : 0);
         AddSquads(hash, army.Squads);
+        if (army.Castle is not null)
+        {
+            hash.Add(army.Castle);
+            hash.Add(army.Booty);
+            hash.Add(army.IsGoingHome ? 1 : 0);
+        }
     }
 
     private static void AddSite(StateHash hash, Site site)
@@ -311,6 +323,37 @@ public sealed class CampaignState
         AddSquads(hash, site.Home);
         hash.Add(site.HomeBack ?? -1);
         hash.Add(site.HomeFor ?? -2);
+
+        // Only castles and their land, so that all others have the same state as before there were any.
+        if (site.RidersBack is not null)
+        {
+            AddSquads(hash, site.Riders);
+            hash.Add(site.RidersBack.Value);
+        }
+
+        if (site.Castle is not null)
+        {
+            hash.Add(site.TakenFrom ?? -1);
+        }
+
+        if (site.TakenOn is { } takenOn)
+        {
+            hash.Add(nameof(site.TakenOn));
+            hash.Add(takenOn);
+        }
+
+        if (site.Ruins > 0)
+        {
+            hash.Add(nameof(site.Ruins));
+            hash.Add(site.Ruins);
+        }
+
+        if (site.Siege is { } siege)
+        {
+            hash.Add(nameof(site.Siege));
+            hash.Add(siege.Player);
+            hash.Add(siege.Ready);
+        }
 
         // Only where somebody has done so, so that all others have the same state as before anybody could.
         if (site.Vision is { } vision)
@@ -393,6 +436,9 @@ public sealed class Player
     /// a castle does not ask for the same thing twice, see <see cref="CampaignView.WishesOf"/>.
     /// </summary>
     public List<string> Cleared { get; init; } = [];
+
+    /// <summary>For what the lords of castles still owe the player something, see <see cref="RewardRules"/>.</summary>
+    public List<Debt> Debts { get; init; } = [];
 
     /// <summary>What the places of the player pay, in basis points. Only <see cref="DifficultyDef"/> changes it, and only for computer players.</summary>
     public required int Income { get; set; }
@@ -695,14 +741,26 @@ public sealed class Army
 
     public required List<Squad> Squads { get; init; }
 
+    /// <summary>The id of the castle whose <see cref="Site.Riders"/> these are, or from which they have set out to raid. Null for everybody else.</summary>
+    public string? Castle { get; init; }
+
+    /// <summary>Gold that raiders carry home. Whoever beats them gets it.</summary>
+    public int Booty { get; set; }
+
+    /// <summary>Whether raiders have done what they came for, or found nothing.</summary>
+    public bool IsGoingHome { get; set; }
+
     /// <summary>
     /// The id of the <see cref="ThemeDef"/> of a band: that of the lair that it comes from, whatever becomes of it. Null for the armies
     /// of players and where nobody knows it. Only <see cref="Themes"/> reads this, and it is no part of <see cref="CampaignState.Hash"/>.
     /// </summary>
     public string? Folk { get; init; }
 
+    /// <summary>Whether a player, or nobody, commands and feeds it. Those who ride out of a castle fight for its owner, but take no orders and cost nothing.</summary>
+    public bool Obeys(int player) => Owner == player && Castle is null;
+
     /// <summary>What it is like right now, for those who remember it later.</summary>
-    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Folk = Folk, Squads = [.. Squads.Select(squad => squad.AsSeen())] };
+    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Folk = Folk, Castle = Castle, Booty = Booty, IsGoingHome = IsGoingHome, Squads = [.. Squads.Select(squad => squad.AsSeen())] };
 }
 
 public sealed class Site
@@ -779,6 +837,12 @@ public sealed class Site
     /// <summary>How often the place still pays nothing but food, because somebody has damaged it.</summary>
     public int Rests { get; set; }
 
+    /// <summary>The same after somebody has pillaged or razed it. That stays as it is when somebody else takes the place.</summary>
+    public int Ruins { get; set; }
+
+    /// <summary>Whether it pays nothing but food at the moment, whoever has done that.</summary>
+    internal bool IsDamaged => Rests > 0 || Ruins > 0;
+
     /// <summary>Whether nobody joins and nothing is built here in this turn of its owner, because it is damaged. Others only see that it is.</summary>
     public bool IsResting { get; set; }
 
@@ -796,14 +860,29 @@ public sealed class Site
     /// <summary>The player whom the home defence has served last, or null. Nobody else knows.</summary>
     public int? HomeFor { get; set; }
 
+    /// <summary>Those who ride out of a castle, see <see cref="PlaceDef.Riders"/>, while they are at home. They defend it as well then.</summary>
+    public List<Squad> Riders { get; init; } = [];
+
+    /// <summary>The same as <see cref="HomeBack"/> for <see cref="Riders"/>. Null for all places without any.</summary>
+    public int? RidersBack { get; set; }
+
+    /// <summary>The player who has lost it last, or null. Their castle sends its riders to win it back. Nobody else knows.</summary>
+    public int? TakenFrom { get; set; }
+
+    /// <summary>The turn in which its owner has conquered it, as long as they can still pillage or raze it. Null once that turn is over. Nobody else remembers it.</summary>
+    public int? TakenOn { get; set; }
+
+    /// <summary>Who besieges this castle right now, or null. Everybody can see that.</summary>
+    public Siege? Siege { get; set; }
+
     /// <summary>Where its owner has last looked through magic, see <see cref="Campaigns.Scry"/>. Null if they never did. Nobody else knows of it.</summary>
     public Vision? Vision { get; set; }
 
     /// <summary>Whether anybody would defend it without an army.</summary>
-    internal bool IsDefended => Guards.Count > 0 || Home.Count > 0;
+    internal bool IsDefended => Guards.Count > 0 || Home.Count > 0 || Riders.Count > 0;
 
-    /// <summary>Everybody who defends it without an army: the guards first, and then those who live there.</summary>
-    public List<Squad> Defenders() => [.. Guards, .. Home];
+    /// <summary>Everybody who defends it without an army: the guards first, then those who live there, and then those who would ride out.</summary>
+    public List<Squad> Defenders() => [.. Guards, .. Home, .. Riders];
 
     /// <summary>
     /// The id of the <see cref="ThemeDef"/> of those who hold it while it belongs to nobody. A lair that is empty remembers who has left. Null where
@@ -831,11 +910,23 @@ public sealed class Site
         WatchUntil = WatchUntil,
         IsRobbed = IsRobbed,
         Rests = Rests,
+        Ruins = Ruins,
+        Siege = Siege,
         Guards = [.. Guards.Select(squad => squad.AsSeen())],
         Home = [.. Home.Select(squad => squad.AsSeen())],
+        Riders = [.. Riders.Select(squad => squad.AsSeen())],
         Folk = Folk,
     };
 }
+
+/// <summary>A player has siege equipment before a castle, or has it built. It lasts as long as an army of theirs stays beside the castle.</summary>
+/// <param name="Ready">The turn from which on they can attack.</param>
+public sealed record Siege(int Player, int Ready);
+
+/// <summary>A player has beaten the creatures of a lair, and the lord of the castle in whose land it lies has not thanked them yet.</summary>
+/// <param name="Lair">Id of the lair.</param>
+/// <param name="Turn">When that was.</param>
+public sealed record Debt(string Lair, int Turn);
 
 /// <summary>A look at a spot through magic. What the player has seen there they remember like everything else.</summary>
 /// <param name="Turn">It lasts until the turn of the player ends.</param>

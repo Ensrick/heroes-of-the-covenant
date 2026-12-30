@@ -233,6 +233,11 @@ public partial class WorldView
         string seen = GuardText.ArmySeenAt(view, tile);
         if (!IsHeldByOthers(tile))
         {
+            if (view.ArmyAt(tile) is { Castle: not null } riders)
+            {
+                return new MapNote("Your riders", Colors.White, "They protect the land around their castle");
+            }
+
             return view.SiteAt(tile) is not { } site || site.Owner == view.Viewer ? null
                 : view.IsAtPeace(site) ? new MapNote("Its lord lives in peace", Colors.White, CastleText.Brief(view, site))
                 : seen.Length > 0 ? new MapNote("An army was here", Colors.White, $"{seen}\n{WhenSeen()}")
@@ -249,7 +254,7 @@ public partial class WorldView
         string[] numbers = [HaveGrown() || StrengthOfAttack is not { } ours ? string.Empty : $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}", WhenSeen()];
         string[] detail =
         [
-            string.Join(". ", numbers.Where(part => part.Length > 0)), seen.Length > 0 ? $"An army was here, too: {seen}" : string.Empty,
+            string.Join(". ", numbers.Where(part => part.Length > 0)), CastleText.SiegeInShort(view, tile), seen.Length > 0 ? $"An army was here, too: {seen}" : string.Empty,
             army is null ? string.Empty : ThemeText.OnPlate(ThemeText.LineOf(Session, army), IsCrowded()),
         ];
         return new MapNote(
@@ -281,7 +286,7 @@ public partial class WorldView
         List<(Vector2 At, int Turn)> stops = [];
         _way.Clear();
         int turn = 0;
-        for (int step = 0; step < plan.Path.Steps.Count; step++)
+        for (int step = 0; step < plan.Steps; step++)
         {
             while (step >= _stages[turn])
             {
@@ -292,7 +297,7 @@ public partial class WorldView
             Vector2 centre = NearestCentreOf(tile);
             Color color = turn == 0 ? ThisTurn : LaterTurn;
             _way.Move(centre, size);
-            if (step == plan.Path.Steps.Count - 1)
+            if (step == plan.Steps - 1)
             {
                 // Around a place or an army, a ring shows it.
                 if (PlaceOn(tile) is null && Session.View.ArmyAt(tile) is null)

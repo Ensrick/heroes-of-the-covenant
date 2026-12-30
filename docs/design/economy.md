@@ -250,6 +250,8 @@ The numbers are in `content/base/places.json`: `raw`, `beside` and `pull`. What 
 
 ## Plunder
 
+What is built so far is simpler, and the same for raiders and conquerors: see [Castles](world.md#castles).
+
 **Decided, not built yet**
 
 - Whoever takes a town can plunder it. You choose what to take from the trades that are there, even from one that uses
@@ -269,7 +271,8 @@ The numbers are in `content/base/places.json`: `raw`, `beside` and `pull`. What 
 - How long an army lives off what it took. Proposal: it takes the stores of the place and eats them before it buys
   anything. A larger place feeds it longer, a larger army eats them faster, and what is left spoils after a few turns.
 - What is left of a razed place, if it can be built again, and where its people go. Proposal: they flee as from a
-  conquered place.
+  conquered place. Until that is decided, [raiders](world.md#castles) leave a razed place to its owner, who gets nothing from
+  it for 20 turns.
 
 ## Gold of armies
 

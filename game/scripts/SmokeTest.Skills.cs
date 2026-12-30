@@ -144,7 +144,7 @@ internal sealed partial class SmokeTest
         Check(WordsInDialog().SelectMany(words => words.Split('\n')).Any(line => line.StartsWith($"Your {TitleOf("base:captain")}", StringComparison.Ordinal) && line.EndsWith("can learn a skill.", StringComparison.Ordinal)),
             $"the window after the battle says who can learn, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("result-learn");
-        await Choose("Continue");
+        await Choose("Keep");
         Check(!main.Dialog.Visible, "and asks nothing about it");
     }
 }
