@@ -12,8 +12,8 @@ and maps carry their own format versions.
   you with everybody who defends the castle once you have cleared the lairs around it and hold its hamlets and villages. Eight
   to sixteen others lie farther out, and marauders hold them. Six squads of riders in each of your castles protect its land
   by themselves: they ride against enemies whom they can beat, win back what you have lost there, and go home again.
-  Marauders send raiders from theirs, who pillage hamlets and villages or raze what has been pillaged already. Whoever beats
-  them on their way home gets the gold that they carry. When you take a place, you can keep, pillage or raze it. A
+  Marauders send raiders from theirs, who pillage hamlets and villages, and sometimes raze those where little is left.
+  Whoever beats them on their way home gets the gold that they carry. When you take a place, you can keep, pillage or raze it. A
   castle has to be besieged: an army beside it has siege equipment built, and can attack once that is ready. Lords reward
   you with gold or with weapons and armour for the lairs that you clear in their land, when an army of yours comes back to
   them. A castle of yours can become larger twice, with more squads who defend it and who ride out.
