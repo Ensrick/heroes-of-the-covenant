@@ -10,6 +10,9 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed class MapScenery : IDisposable
 {
+    /// <summary>A tile looks 48 points wide, and that is 25 metres. So a hut beside a mill is as much smaller as in life.</summary>
+    private const float PointsPerMetre = 48 / 25f;
+
     private readonly Dictionary<(SceneryDef Definition, int Tier), Picture?> _loaded = [];
     private readonly HashSet<(Picture Picture, int Phase)> _visible = [];
     private readonly List<Place> _places = [];
@@ -62,7 +65,7 @@ internal sealed class MapScenery : IDisposable
         }
 
         float width = 2 * Ground.TileWidth * Scenery.MeasuresOf(place.Appearance).Reach;
-        float scale = width / (definition.WidthPixels ?? definition.Canvas[0]);
+        float scale = definition.PixelsPerMetre is { } fine ? PointsPerMetre / fine : width / (definition.WidthPixels ?? definition.Canvas[0]);
         Vector2 origin = centre - (Point(definition.Pivot) * scale);
         _places.Add(new Place(mark, picture, phase, centre, origin, scale, tint));
         Rect2 bounds = picture.Bounds;
@@ -123,6 +126,9 @@ internal sealed class MapScenery : IDisposable
 
     /// <summary>For the headless test. The tiers of this picture on the screen. None if another one or the usual painter has drawn the place.</summary>
     internal IReadOnlyList<int> TiersOf(SceneryDef picture) => [.. _places.Where(entry => entry.Picture.Shows(picture)).Select(entry => entry.Picture.Tier).Distinct().Order()];
+
+    /// <summary>For the headless test. How wide this picture is on the map before anybody zooms, in points.</summary>
+    internal float WidthOf(SceneryDef picture) => _places.Where(entry => entry.Picture.Shows(picture)).Max(entry => entry.Picture.Bounds.Size.X * entry.Scale);
 
     private Moving FirstPart(string place, int phase) => _places.First(entry => entry.Picture.Place == place && entry.Phase == phase).Picture.Parts[phase][0];
 

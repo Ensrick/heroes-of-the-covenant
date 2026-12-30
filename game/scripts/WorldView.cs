@@ -214,7 +214,7 @@ public partial class WorldView : TileView
         TerrainDef terrain = TerrainOn(tile);
         (Color color, LandTint? tint) = Session.Land.Of(terrain, tile);
         (float fog, float haze) = view.IsInSight(tile) ? (0, 0) : Land.Remembered(tint);
-        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, haze, Tint: tint,
+        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), fog, IsBare(tile), IsUnknown: terrain == PlayerView.Unexplored, haze, Tint: tint,
             IsDeep: terrain.Shape == LandShape.Water && !terrain.IsPassable);
     }
 
@@ -246,7 +246,7 @@ public partial class WorldView : TileView
         if (_drawn != view)
         {
             _drawn = view;
-            Cover([.. view.State.Sites.Select(site => (site.Position, view.PlaceOf(site).Appearance))]);
+            Cover([.. view.State.Sites.Select(site => (site.Position, view.PlaceOf(site)))]);
         }
 
         _stays = ShowsWays ? [.. view.WaysOf(view.Viewer).Where(way => way.From == way.To).Select(way => way.To)] : [];

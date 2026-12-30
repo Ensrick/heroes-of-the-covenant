@@ -1,4 +1,5 @@
 using Covenant.Core.Numerics;
+using Covenant.Core.World;
 
 namespace Covenant.Core.Definitions;
 
@@ -65,6 +66,11 @@ public sealed record GrowthDef(string Into, int Followers, int Price, int Turns)
 /// Squads of creatures that a lair has room for at most, so nobody joins them beyond that. Null leaves it to <see cref="WildRules.SquadsPerTier"/>,
 /// and it never makes more room than those give.
 /// </param>
+/// <param name="Ground">
+/// Tiles around it that belong to it in random worlds, in rows of three numbers: how far down the row lies, and its first and its last tile across, all
+/// seen from the place. No other place, no water, no mountain and no road lies there, and everything else on it becomes land that the place likes. Armies
+/// cross it like any other land. Null for no more than its own tile.
+/// </param>
 /// <param name="BringsBack">The same as <see cref="BuildingDef.BringsBack"/> for the place itself, without any building.</param>
 public sealed record PlaceDef(
     string Id,
@@ -96,13 +102,20 @@ public sealed record PlaceDef(
     int Slots = 0,
     int? Most = null,
     IReadOnlyList<string>? Home = null,
-    bool BringsBack = false)
+    bool BringsBack = false,
+    IReadOnlyList<IReadOnlyList<int>>? Ground = null)
 {
     public const int HighestTier = 4;
 
     /// <summary>However small a place is, so many can fight there at once, and however large it is, no more than these.</summary>
     public const int FewestSlots = 4;
     public const int MostSlots = 40;
+
+    /// <summary>How far its ground can reach.</summary>
+    public const int FarthestGround = 6;
+
+    /// <summary>The tiles of its ground, seen from its own.</summary>
+    public IEnumerable<GridPoint> GroundAround => (Ground ?? []).SelectMany(row => Enumerable.Range(row[1], row[2] - row[1] + 1).Select(across => new GridPoint(across, row[0])));
 
     /// <summary>Its shape, or what its kind usually looks like.</summary>
     public PlaceShape Appearance => Shape ?? Kind switch

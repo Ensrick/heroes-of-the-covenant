@@ -161,6 +161,11 @@ public static class MapGenerator
         WorldMap world = Build(content, grid, tiles);
         List<int[]> costs = [.. starts.Select(start => Pathfinder.CostsFrom(world, start))];
         List<MapSite>? sites = PlaceSites(content, world, starts, costs, rng);
+        foreach (MapSite site in sites ?? [])
+        {
+            Till(grid, tiles, new GridPoint(site.X, site.Y), content.Places[site.Place]);
+        }
+
         return sites is null
             ? null
             : new MapFile(
@@ -390,6 +395,16 @@ public static class MapGenerator
         }
     }
 
+    /// <summary>All ground of a place that is not like the land it likes becomes so. For the farm of a village somebody has cut down the trees.</summary>
+    private static void Till(Torus grid, char[] tiles, GridPoint at, PlaceDef place)
+    {
+        char[] liked = [.. MapLegend.Default.Where(land => place.Terrains?.Contains(land.Value) == true).OrderBy(land => place.Terrains!.ToList().IndexOf(land.Value)).Select(land => land.Key[0])];
+        foreach (int tile in place.GroundAround.Select(away => grid.IndexOf(grid.Offset(at, away))).Where(tile => liked.Length > 0 && !liked.Contains(tiles[tile])))
+        {
+            tiles[tile] = liked[0];
+        }
+    }
+
     private static WorldMap Build(GameContent content, Torus grid, char[] tiles) =>
         new(grid, [.. tiles.Select(tile => content.Terrains[MapLegend.Default[tile.ToString()]])]);
 
@@ -401,6 +416,7 @@ public static class MapGenerator
         List<MapSite> sites = [];
         HashSet<string> used = [];
         List<GridPoint> taken = [];
+        HashSet<GridPoint> kept = [];
         foreach ((PlaceKind kind, int tier, int nearest, int farthest) in SitePlan)
         {
             // The first start draws freely within the band. The others then look for the same distance.
@@ -449,7 +465,7 @@ public static class MapGenerator
             if (kind == PlaceKind.Hamlet)
             {
                 // Nobody grows wine on a beach.
-                choices.RemoveAll(place => !Enumerable.Range(0, starts.Count).All(owner => lands[owner].Where(tile => IsRight(owner, tile)).Any(tile => IsFree(world, tile, taken) && Suits(world, tile, place) && IsDry(content, world, tile, place))));
+                choices.RemoveAll(place => !Enumerable.Range(0, starts.Count).All(owner => lands[owner].Where(tile => IsRight(owner, tile)).Any(tile => IsFree(world, tile, taken) && Suits(world, tile, place) && IsDry(content, world, tile, place) && HasGround(world, tile, taken, kept, place))));
                 if (choices.Count == 0)
                 {
                     return false;
@@ -465,7 +481,7 @@ public static class MapGenerator
             List<GridPoint> found = [];
             for (int owner = 0; owner < starts.Count; owner++)
             {
-                if (FindPlace(content, world, lands[owner].Where(tile => IsRight(owner, tile)), [.. taken, .. found], chosen, rng) is not { } point)
+                if (FindPlace(content, world, lands[owner].Where(tile => IsRight(owner, tile)), [.. taken, .. found], [.. kept, .. found.SelectMany(GroundOf)], chosen, rng) is not { } point)
                 {
                     return false;
                 }
@@ -490,12 +506,15 @@ public static class MapGenerator
 
             used.Add(chosen.Id);
             taken.AddRange(found);
+            kept.UnionWith(found.SelectMany(GroundOf));
             foreach (GridPoint point in found)
             {
                 sites.Add(new MapSite($"{chosen.Id.Split(':')[1]}-{sites.Count + 1}", chosen.Id, chosen.Name, point.X, point.Y, inside.Loot, inside.Squads));
             }
 
             return true;
+
+            IEnumerable<GridPoint> GroundOf(GridPoint at) => chosen.GroundAround.Select(away => world.Grid.Offset(at, away));
 
             // A town belongs to the people of the closest start, so the shortest way has to be theirs, too.
             bool IsRight(int owner, int tile) => Math.Abs(costs[owner][tile] - way) <= way / 10
@@ -507,9 +526,9 @@ public static class MapGenerator
     /// One of these tiles that is free, on land that the place likes if there is some. Nobody settles in water who does not belong there,
     /// or right beside it if there is room elsewhere, see <see cref="IsDry"/>.
     /// </summary>
-    private static GridPoint? FindPlace(GameContent content, WorldMap world, IEnumerable<int> tiles, List<GridPoint> taken, PlaceDef place, Rng rng)
+    private static GridPoint? FindPlace(GameContent content, WorldMap world, IEnumerable<int> tiles, List<GridPoint> taken, HashSet<GridPoint> kept, PlaceDef place, Rng rng)
     {
-        List<int> candidates = [.. tiles.Where(tile => IsFree(world, tile, taken))];
+        List<int> candidates = [.. tiles.Where(tile => IsFree(world, tile, taken) && HasGround(world, tile, taken, kept, place))];
         List<int> liked = candidates.FindAll(tile => Suits(world, tile, place));
         List<int> choices = liked.Count > 0 || place.Kind == PlaceKind.Hamlet ? liked : candidates.FindAll(tile => !IsWater(world, tile));
         List<int> dry = choices.FindAll(tile => IsDry(content, world, tile, place));
@@ -535,6 +554,15 @@ public static class MapGenerator
 
     private static bool IsFree(WorldMap world, int tile, List<GridPoint> taken) =>
         taken.TrueForAll(other => world.Grid.StepsBetween(other, world.Grid.PointAt(tile)) >= SiteSpacing);
+
+    /// <summary>Whether nobody else keeps this tile, and all ground that the place needs is dry, level, without a road and nobody else's.</summary>
+    /// <param name="kept">The ground of the places in <paramref name="taken"/>.</param>
+    private static bool HasGround(WorldMap world, int tile, List<GridPoint> taken, HashSet<GridPoint> kept, PlaceDef place)
+    {
+        GridPoint at = world.Grid.PointAt(tile);
+        return !kept.Contains(at) && place.GroundAround.Select(away => world.Grid.Offset(at, away)).All(other =>
+            world.TerrainAt(other).Shape is not (LandShape.Water or LandShape.Peaks or LandShape.Road) && !kept.Contains(other) && !taken.Contains(other));
+    }
 
     /// <summary>Whether a place belongs on such land.</summary>
     private static bool Suits(WorldMap world, int tile, PlaceDef place)
