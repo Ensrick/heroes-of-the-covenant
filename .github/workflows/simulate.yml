@@ -63,10 +63,9 @@ jobs:
           ./tools-for-now/dotnet-trace collect -o game.nettrace -- dotnet src/Covenant.Cli/bin/Release/net10.0/Covenant.Cli.dll castles 1 60 4 > collected.txt 2>&1 || true
           tail -c 1500 collected.txt
           ls -l game.nettrace
-          echo "== itself"
-          ./tools-for-now/dotnet-trace report game.nettrace topN -n 40 -v
-          echo "== with all that it calls"
-          ./tools-for-now/dotnet-trace report game.nettrace topN -n 120 --inclusive -v
+          ./tools-for-now/dotnet-trace convert game.nettrace --format speedscope -o game > /dev/null
+          ls -l
+          python3 tools-for-measuring/callers.py game.speedscope.json
       - if: inputs.report == 'wars'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
