@@ -1,3 +1,4 @@
+#pragma warning disable RS0030 // Only to measure, this never becomes part of the game.
 using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
