@@ -6,7 +6,8 @@ namespace Covenant.Core.Campaigns;
 /// <summary>
 /// What takes long to work out and mostly stays as it is from one order to the next: the ways over the map, where towns of rivals could be, and what a
 /// building would earn. A campaign and all views of it share this, because there is a new view after every order. It decides nothing and is part of no
-/// save: whoever asks gets what working it out again would give, since everything that it depends on has to be the same.
+/// save: whoever asks gets what working it out again would give, since everything that it depends on has to be the same. It goes with the campaign, so
+/// whoever plays many games one after the other should let go of those that are over.
 /// </summary>
 internal sealed class Findings
 {
