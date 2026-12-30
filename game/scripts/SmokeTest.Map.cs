@@ -420,8 +420,8 @@ internal sealed partial class SmokeTest
         await Photograph("travellers-goal");
         Check(main.World.GoalNote is not null && main.World.Hint == "Mercenaries", "the map says what the order means, and who is there");
 
-        // The words are 16 high, and the sign that was clicked is 24 above the feet.
-        Rect2 words = new(sign.X - 30, sign.Y + 24 - WorldView.WordsAbove - 16, 60, 16);
+        // The words are 16 high.
+        Rect2 words = new(sign.X - 30, sign.Y + WorldView.TravellerAbove - WorldView.WordsAbove - 16, 60, 16);
         Check(main.World.Plates is [{ } plate] && !plate.Intersects(words), $"the plate at {string.Join(", ", main.World.Plates)} does not cover the words at {words}");
         Arrange(session, () => army.Position = home);
         main.World.Plan = null;
