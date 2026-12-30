@@ -91,7 +91,7 @@ internal sealed class CastleReport(GameContent content, int games, int turns)
         lock (content)
         {
             long[] spent = CampaignAi.SkillPoints!;
-            Console.WriteLine($"  seed {seed}: view {viewing / 1000:F1} s, " + string.Join(", ", new[] { "skills", "order", "purchase", "threats", "deeds", "marches" }.Select((name, number) => $"{name} {(double)spent[number] / Stopwatch.Frequency:F1} s"))
+            Console.WriteLine($"  seed {seed}: view {viewing / 1000:F1} s, " + string.Join(", ", "skills order purchase threats deeds marches".Split(' ').Select((name, number) => $"{name} {(double)spent[number] / Stopwatch.Frequency:F1} s"))
                 + $"; {spent[6]} armies asked in {spent[7]} decisions about marches");
             foreach ((double took, string what) in slow.OrderByDescending(turn => turn.Took).Take(2))
             {
