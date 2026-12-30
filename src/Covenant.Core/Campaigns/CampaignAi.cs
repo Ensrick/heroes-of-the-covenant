@@ -832,7 +832,7 @@ public static class CampaignAi
         }
 
         // A lair that was emptied by someone else is not worth the way.
-        foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
+        foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null && !campaign.IsAtPeace(site)
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
             yield return TargetAt(campaign, owner, site.Position, site.Owner, ExpectedAt(campaign, site), OddsAt(campaign, site));
@@ -869,7 +869,7 @@ public static class CampaignAi
     private static int RivalOddsAt(CampaignView campaign, int owner, GridPoint position)
     {
         OpponentRules rules = campaign.Content.Rules.Opponent;
-        return campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).IsSettled
+        return campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).IsStronghold
             ? Math.Max(rules.RivalOdds, rules.SiegeOdds - (rules.SiegeHaste * Math.Max(0, campaign.State.Turn - PatienceOf(campaign, owner)))) : rules.RivalOdds;
     }
 

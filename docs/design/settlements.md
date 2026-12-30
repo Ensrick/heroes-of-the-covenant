@@ -1055,10 +1055,10 @@ rivals and in towns of nobody alike.
 **Provisional**
 
 - Villages, smaller towns, cities and capitals are population centers. In each of them people of the place defend it. They
-  are its home defence. Hamlets, mines, Great Temples and lairs have none.
+  are its home defence. So do the people of a [castle](world.md#castles). Hamlets, mines, Great Temples and lairs have none.
 - Home defence is there from the first turn on, without any building, guild or follower. It needs neither goods nor room,
   never leaves its place, and nobody can recruit from it.
-- A village has 9 squads of it, a smaller town 10 and a capital 12. When a village becomes a town, the others come one by
+- A village has 9 squads of it, a smaller town 10, and a capital or a castle 12. When a village becomes a town, the others come one by
   one. They are `home` in `content/base/places.json`, in the order in which they stand up.
 - They are the light infantry and archers of the people who live there, in towns also a squad of heavy infantry, and in
   capitals one of armoured archers, too. Their level is that of guards at the same place, so guilds make them better,

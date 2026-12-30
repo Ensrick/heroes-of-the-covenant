@@ -41,7 +41,7 @@ internal sealed partial class EventForm : VBoxContainer
             when.Within);
         _holds = new([(Anything, null), .. map.Sites.Select(site => (NameOf(site), (string?)site.Id))], when.Holds);
         _holdsAny = new(
-            [(Anything, null), ("any hamlet", PlaceKind.Hamlet), ("any village", PlaceKind.Village), ("any temple", PlaceKind.Temple), ("any town", PlaceKind.Town), ("any lair", PlaceKind.Lair)],
+            [(Anything, null), ("any hamlet", PlaceKind.Hamlet), ("any village", PlaceKind.Village), ("any temple", PlaceKind.Temple), ("any town", PlaceKind.Town), ("any castle", PlaceKind.Castle), ("any lair", PlaceKind.Lair)],
             when.HoldsAny);
         _fallen = new([(Anything, null), .. starts.Select(start => (start.Name, (int?)start.Number))], when.Fallen);
         _after = new([(Anything, null), .. map.Events.Where(other => other.Id != planned.Id).Select(other => (other.Name, (string?)other.Id))], when.After);

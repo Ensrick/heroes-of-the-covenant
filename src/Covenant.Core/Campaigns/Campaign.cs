@@ -128,6 +128,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         };
         if (refusal is null)
         {
+            WelcomeCastles();
             LookAround();
             FollowPlan();
             KeepChronicles();
@@ -154,6 +155,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         _events.Clear();
         Finish(battle, State.Pending);
+        WelcomeCastles();
         LookAround();
         FollowPlan();
         KeepChronicles();
@@ -202,6 +204,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Site site in State.Sites.Where(site => site.Owner != player && lookout.Sees(site.Position)))
         {
             isNew |= State.Players[player].Knowledge.Remember(State.Turn, site);
+            isNew |= IsAtPeace(site) && HearOfLand(player, site);
         }
 
         State.Players[player].Knowledge.Remember(State.Armies.FindAll(army => army.Owner != player && lookout.Sees(army)), lookout.Sees);
@@ -245,6 +248,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         // The path is the one that the player has seen, even if it leads into the unknown.
         CampaignView known = KnownTo(army.Owner);
+        if (known.SiteAt(Map.Grid.Wrap(move.To)) is { } castle && known.IsAtPeace(castle))
+        {
+            return "refusal.at-peace";
+        }
+
         if (known.PlanTravel(army, move.To, marching) is not { } plan)
         {
             return "refusal.no-path";
@@ -280,6 +288,12 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     {
         foreach (PathStep step in plan.Path.Steps.Take(plan.ReachableSteps))
         {
+            // Whoever did not know of the castle looks for another way as soon as they see it.
+            if (SiteAt(step.Point) is { } inTheWay && IsAtPeace(inTheWay))
+            {
+                return false;
+            }
+
             army.Squads.ForEach(squad => squad.Movement = Math.Max(0, squad.Movement - step.Cost));
             if (IsHostile(army.Owner, step.Point))
             {
@@ -390,6 +404,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             ChangeOwner(site, Player.Nobody);
             Scatter(site, victim);
             return 0;
+        }
+
+        if (isLair && !State.Players[army.Owner].Cleared.Contains(site.Id))
+        {
+            State.Players[army.Owner].Cleared.Add(site.Id);
         }
 
         int loot = site.Loot + FixedMath.ApplyBasisPoints(site.Loot, BenefitsOf(army.Squads).Sum(benefit => benefit.Loot));

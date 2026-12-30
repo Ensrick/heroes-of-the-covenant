@@ -315,7 +315,7 @@ internal sealed class WarsReport(GameContent content, IReadOnlyList<string> pack
             Towns = Count(PlaceKind.Town),
             Villages = Count(PlaceKind.Village),
             Temples = Count(PlaceKind.Temple),
-            Hamlets = places.Count(site => campaign.PlaceOf(site).Kind is not (PlaceKind.Town or PlaceKind.Village or PlaceKind.Temple or PlaceKind.Lair)),
+            Hamlets = places.Count(site => campaign.PlaceOf(site).Kind is not (PlaceKind.Town or PlaceKind.Village or PlaceKind.Temple or PlaceKind.Lair or PlaceKind.Castle)),
             Home = home is null ? (0, 0) : (campaign.StrengthAt(home.Position, home.Defenders()), home.Defenders().Count),
             Leading = leading is null ? (0, 0) : (campaign.StrengthOf(leading.Squads), leading.Squads.Count),
             Health = leading is null ? 0 : campaign.WorthLeftOf(leading.Squads) * 100 / Math.Max(1, all),

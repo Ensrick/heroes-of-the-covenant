@@ -401,7 +401,7 @@ public sealed class ContentTests : IDisposable
         """,
         "mod:den: 'base:wolf' cannot defend its home",
         "mod:den: guards is 0, outside",
-        "mod:farm: only in villages and towns do people live")]
+        "mod:farm: only in villages, towns and castles do people live")]
     public void Broken_content_says_what_is_wrong(string file, string json, params string[] expected)
     {
         WritePack();

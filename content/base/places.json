@@ -687,5 +687,37 @@
       [{ "unit": "base:living-armour" }, { "unit": "base:ghost" }, { "unit": "base:ghost" }, { "unit": "base:skeleton" }]
     ],
     "garrison": []
+  },
+  {
+    "id": "base:castle",
+    "name": "Castle",
+    "kind": "castle",
+    "tier": 3,
+    "slots": 20,
+    "land": 750,
+    "terrains": ["base:hills", "base:grass"],
+    "healing": 1500,
+    "sight": 800,
+    "lootMinimum": 500,
+    "lootMaximum": 700,
+    "guards": [
+      { "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }, { "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" },
+      { "unit": "base:wolf-rider" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }, { "unit": "base:wolf-rider" }
+    ],
+    "otherGuards": [
+      [
+        { "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:goblin" }, { "unit": "base:wolf-rider" }, { "unit": "base:outlaw-archer" },
+        { "unit": "base:goblin" }, { "unit": "base:wolf-rider" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:wolf-rider" }, { "unit": "base:goblin" }
+      ],
+      [
+        { "unit": "base:ogre" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" },
+        { "unit": "base:ogre" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }
+      ]
+    ],
+    "home": [
+      "base:heavy-infantry", "base:archer", "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer",
+      "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer", "base:heavy-infantry", "base:archer"
+    ],
+    "garrison": []
   }
 ]

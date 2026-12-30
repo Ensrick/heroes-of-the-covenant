@@ -61,7 +61,11 @@ public partial class WorldView
             ?? (_before.TryGetValue(tile, out (Forecast Forecast, int[] Defenders) before) && before.Defenders.SequenceEqual(known.Defenders) ? before.Forecast : null);
     }
 
-    private bool IsHeldByOthers(GridPoint tile) => Session.View.OwnerAt(tile) != Session.View.Viewer && Session.View.DefendersAt(tile).Count > 0;
+    private bool IsHeldByOthers(GridPoint tile) => Session.View.OwnerAt(tile) != Session.View.Viewer && Session.View.DefendersAt(tile).Count > 0
+        && !IsAtPeace(tile);
+
+    /// <summary>Whether a lord lives there whom nobody can attack.</summary>
+    private bool IsAtPeace(GridPoint tile) => Session.View.SiteAt(tile) is { } site && Session.View.IsAtPeace(site);
 
     /// <summary>
     /// What the captains said about others than those who attack now is worth nothing. The same squads in another order are still

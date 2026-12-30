@@ -13,8 +13,8 @@ public sealed record MapSettings(int Size, IReadOnlyList<FactionDef> Factions, L
     internal const int Smallest = 64;
     internal const int Step = 32;
 
-    /// <summary>So two players share a world of 128 tiles.</summary>
-    private const int TilesPerPlayer = 8192;
+    /// <summary>So two players share a world of 192 tiles.</summary>
+    private const int TilesPerPlayer = 16384;
 
     /// <summary>The size in which everyone has enough room.</summary>
     public static int SizeFor(int players)
@@ -56,6 +56,24 @@ public static class MapGenerator
     /// <summary>Every start has a lair for this many tiles of land.</summary>
     private const int LandPerLair = 480;
 
+    /// <summary>
+    /// The castles of a start where a lord lives in peace, from the closest to the farthest, in movement points. A larger world has more of them, see
+    /// <see cref="CastlesAtPeace"/>.
+    /// </summary>
+    private static readonly (int Nearest, int Farthest)[] CastlePlan = [(600, 1100), (900, 1600), (1300, 2100), (1600, 2600)];
+
+    /// <summary>All castles of marauders are farther away from every start than this, in movement points.</summary>
+    private const int NearestMarauders = 2000;
+
+    /// <summary>There are about so many castles of marauders in a world, the same for each start.</summary>
+    private const int CastlesOfMarauders = 16;
+
+    /// <summary>Castles are at least this far apart, in movement points as the crow flies, so that each has land of its own.</summary>
+    private const int CastleSpacing = 700;
+
+    /// <summary>The lord of a castle at peace wants no more done than this, or nobody would ever get there.</summary>
+    private const int MostWishes = 7;
+
     /// <summary>Lairs beyond the plan are no closer to a start than this, in movement points.</summary>
     private const int NearestLair = 500;
 
@@ -70,6 +88,9 @@ public static class MapGenerator
 
     /// <summary>Water that reaches the shore after fewer tiles is no river.</summary>
     private const int ShortestRiver = 10;
+
+    /// <summary>The castles of random worlds are of this tier.</summary>
+    private const int CastleTier = 3;
 
     /// <summary>So many tiles of open ground lie around a start in all directions.</summary>
     private const int StartClearing = 4;
@@ -98,8 +119,23 @@ public static class MapGenerator
     /// </summary>
     private static readonly (int Nearest, int Farthest)[] HamletPlan = [(300, 600), (400, 900), (600, 1200), (900, 1600), (1200, 2000)];
 
+    /// <summary>Where every start has <see cref="LandForCastles"/>, it also finds these, so that the land between the castles is not empty.</summary>
+    private static readonly (int Nearest, int Farthest)[] FarHamletPlan = [(1600, 2600), (2000, 3200), (2400, 3800)];
+
+    /// <summary>The same for one more village.</summary>
+    private static readonly (int Nearest, int Farthest) FarVillage = (1800, 3000);
+
+    /// <summary>In smaller worlds there are no castles. A world of the usual size has more tiles than this for every start.</summary>
+    private const int LandForCastles = 16000;
+
     /// <summary>What the content has to offer, so that random worlds are possible.</summary>
     internal static IEnumerable<(PlaceKind Kind, int Tier)> WantedPlaces => SitePlan.Select(plan => (plan.Kind, plan.Tier)).Distinct();
+
+    /// <summary>How many castles at peace every start has in a world of this size.</summary>
+    internal static int CastlesAtPeace(int size) => size < 224 ? 2 : size < 320 ? 3 : 4;
+
+    /// <summary>How many castles of marauders every start has far away from it.</summary>
+    internal static int CastlesOfMaraudersFor(int starts) => Math.Clamp(CastlesOfMarauders / starts, 2, 4);
 
     public static MapFile Generate(GameContent content, MapSettings settings, ulong seed)
     {
@@ -500,6 +536,8 @@ public static class MapGenerator
         HashSet<string> used = [];
         List<GridPoint> taken = [];
         HashSet<GridPoint> kept = [];
+        List<(GridPoint Seat, bool IsAtPeace)> castles = [];
+        int reach = content.Places.Values.Where(place => place.Kind == PlaceKind.Castle).Select(place => place.Land).DefaultIfEmpty().Max();
         foreach ((PlaceKind kind, int tier, int nearest, int farthest) in SitePlan)
         {
             // The first start draws freely within the band. The others then look for the same distance.
@@ -507,6 +545,12 @@ public static class MapGenerator
             {
                 return null;
             }
+        }
+
+        bool hasCastles = world.Grid.Count / starts.Count >= LandForCastles && content.Places.Values.Any(place => place.Kind == PlaceKind.Castle);
+        if (hasCastles && !TryPlace(PlaceKind.Village, 1, rng.Between(FarVillage.Nearest, FarVillage.Farthest), isEmpty: false))
+        {
+            return null;
         }
 
         // The rest of the land gets more lairs, the more dangerous the farther out. Where not everybody has room for one, nobody
@@ -524,7 +568,7 @@ public static class MapGenerator
         }
 
         bool isAnyClose = false;
-        foreach ((int nearest, int farthest) in HamletPlan)
+        foreach ((int nearest, int farthest) in hasCastles ? [.. HamletPlan, .. FarHamletPlan] : HamletPlan)
         {
             isAnyClose |= TryAFewTimes(PlaceKind.Hamlet, nearest, farthest, times: 3) && farthest <= FarthestEasyPlace;
         }
@@ -535,13 +579,64 @@ public static class MapGenerator
             TryAFewTimes(PlaceKind.Lair, HamletPlan[0].Nearest, FarthestEasyPlace, times: 30);
         }
 
-        return sites;
+        return hasCastles && !TryBuildCastles() ? null : sites;
+
+        // They come last, because a lord needs land with something on it. Those close to a start are at peace, and all others are full of marauders.
+        bool TryBuildCastles()
+        {
+            foreach ((int nearest, int farthest) in CastlePlan.Take(CastlesAtPeace(world.Grid.Width)))
+            {
+                if (!Enumerable.Range(0, 20).Any(_ => TryPlace(PlaceKind.Castle, CastleTier, rng.Between(nearest, farthest), isEmpty: true, HasWishes)))
+                {
+                    return false;
+                }
+            }
+
+            int[] far = [.. ways.Where(way => way >= NearestMarauders)];
+            return far.Length > 0 && Enumerable.Range(0, CastlesOfMaraudersFor(starts.Count)).All(_ =>
+                Enumerable.Range(0, 40).Any(_ => TryPlace(PlaceKind.Castle, CastleTier, far[rng.Next(far.Length)], isEmpty: false, LeavesEnough)));
+        }
+
+        // Whether a lord at this point would have something to ask for, but not too much, and all others at peace still do.
+        bool HasWishes(GridPoint point) => WishesAt(point) is { Lairs: > 0, Holdings: > 0 } wishes && wishes.Lairs + wishes.Holdings <= MostWishes && LeavesEnough(point);
+
+        (int Lairs, int Holdings) WishesAt(GridPoint seat)
+        {
+            (int lairs, int holdings) = (0, 0);
+            foreach (MapSite site in sites)
+            {
+                PlaceDef place = content.Places[site.Place];
+                GridPoint at = new(site.X, site.Y);
+                int way = world.Grid.Distance(seat, at);
+                if (way <= reach && !castles.Exists(castle => castle.Seat != seat && world.Grid.Distance(castle.Seat, at) <= way))
+                {
+                    lairs += place.Kind == PlaceKind.Lair && site.Guards.Count > 0 ? 1 : 0;
+                    holdings += place.Kind is PlaceKind.Village or PlaceKind.Hamlet ? 1 : 0;
+                }
+            }
+
+            return (lairs, holdings);
+        }
+
+        // The land of two castles ends halfway between them, so only those who are close can lose something.
+        bool LeavesEnough(GridPoint point)
+        {
+            if (castles.Exists(castle => world.Grid.Distance(castle.Seat, point) < CastleSpacing))
+            {
+                return false;
+            }
+
+            castles.Add((point, IsAtPeace: false));
+            bool isEnough = castles.TrueForAll(castle => !castle.IsAtPeace || world.Grid.Distance(castle.Seat, point) > 2 * reach || WishesAt(castle.Seat) is { Lairs: > 0, Holdings: > 0 });
+            castles.RemoveAt(castles.Count - 1);
+            return isEnough;
+        }
 
         // One distance can suit nobody, so it looks at a few of them.
         bool TryAFewTimes(PlaceKind kind, int nearest, int farthest, int times) =>
             Enumerable.Range(0, times).Any(_ => TryPlace(kind, 1, rng.Between(nearest, farthest), isEmpty: false));
 
-        bool TryPlace(PlaceKind kind, int tier, int way, bool isEmpty)
+        bool TryPlace(PlaceKind kind, int tier, int way, bool isEmpty, Predicate<GridPoint>? isWanted = null)
         {
             // Everything has its turn before anything comes twice. So all starts get a village of every kind.
             List<PlaceDef> choices = [.. content.Places.Values.Where(place => place.Kind == kind && place.Tier == tier).OrderBy(place => place.Id, StringComparer.Ordinal)];
@@ -564,7 +659,12 @@ public static class MapGenerator
             List<GridPoint> found = [];
             for (int owner = 0; owner < starts.Count; owner++)
             {
-                if (FindPlace(content, world, lands[owner].Where(tile => IsRight(owner, tile)), [.. taken, .. found], [.. kept, .. found.SelectMany(GroundOf)], chosen, rng) is not { } point)
+                if (FindPlace(content, world, lands[owner].Where(tile => IsRight(owner, tile)), [.. taken, .. found], [.. kept, .. found.SelectMany(GroundOf)], chosen, rng, isWanted) is not { } point)
+                {
+                    return false;
+                }
+
+                if (kind == PlaceKind.Castle && found.Exists(other => world.Grid.Distance(other, point) < CastleSpacing))
                 {
                     return false;
                 }
@@ -580,7 +680,7 @@ public static class MapGenerator
 
             // The same for every start. The village closest to it is held by fewer, so that everybody can take one early.
             Inhabitants inside = isEmpty ? new Inhabitants([], 0)
-                : kind == PlaceKind.Lair ? Inhabitants.Draw(content, chosen, found.Select((point, owner) => world.Grid.Distance(starts[owner], point)).Min(), turn: 0, rng)
+                : kind is PlaceKind.Lair or PlaceKind.Castle ? Inhabitants.Draw(content, chosen, found.Select((point, owner) => world.Grid.Distance(starts[owner], point)).Min(), turn: 0, rng)
                 : new Inhabitants(chosen.DrawGuards(rng), rng.Between(chosen.LootMinimum, chosen.LootMaximum));
             if (kind == PlaceKind.Village && !sites.Exists(site => content.Places[site.Place].Kind == PlaceKind.Village))
             {
@@ -590,6 +690,7 @@ public static class MapGenerator
             used.Add(chosen.Id);
             taken.AddRange(found);
             kept.UnionWith(found.SelectMany(GroundOf));
+            castles.AddRange(kind == PlaceKind.Castle ? found.Select(point => (point, isEmpty)) : []);
             foreach (GridPoint point in found)
             {
                 sites.Add(new MapSite($"{chosen.Id.Split(':')[1]}-{sites.Count + 1}", chosen.Id, chosen.Name, point.X, point.Y, inside.Loot, inside.Squads));
@@ -609,9 +710,11 @@ public static class MapGenerator
     /// One of these tiles that is free, on land that the place likes if there is some. Nobody settles in water who does not belong there,
     /// or right beside it if there is room elsewhere, see <see cref="IsDry"/>.
     /// </summary>
-    private static GridPoint? FindPlace(GameContent content, WorldMap world, IEnumerable<int> tiles, List<GridPoint> taken, HashSet<GridPoint> kept, PlaceDef place, Rng rng)
+    /// <param name="isWanted">What else a tile needs. Null for nothing.</param>
+    private static GridPoint? FindPlace(
+        GameContent content, WorldMap world, IEnumerable<int> tiles, List<GridPoint> taken, HashSet<GridPoint> kept, PlaceDef place, Rng rng, Predicate<GridPoint>? isWanted = null)
     {
-        List<int> candidates = [.. tiles.Where(tile => IsFree(world, tile, taken) && HasGround(world, tile, taken, kept, place))];
+        List<int> candidates = [.. tiles.Where(tile => IsFree(world, tile, taken) && HasGround(world, tile, taken, kept, place) && isWanted?.Invoke(world.Grid.PointAt(tile)) != false)];
         List<int> liked = candidates.FindAll(tile => Suits(world, tile, place));
         List<int> choices = liked.Count > 0 || place.Kind == PlaceKind.Hamlet ? liked : candidates.FindAll(tile => !IsWater(world, tile));
         List<int> dry = choices.FindAll(tile => IsDry(content, world, tile, place));

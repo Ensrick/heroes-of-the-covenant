@@ -128,6 +128,8 @@ const string Usage = """
                                                  brought back, and which levels everybody reaches. A change is like
                                                  injuries=0 or injuries=200, in percent of the usual chance to live, or
                                                  championsMost=0 or squadsFirst=5000.
+    covenant castles [games] [turns] ...         What becomes of the castles in random worlds when computers play: 40 games
+                                                 up to turn 80 with 2 and with 4 players. More numbers are other numbers of players.
     covenant wars [games] [options] ...          Watch the games of "campaigns" turn by turn, and list those that nobody has won by
                                                  turn 60 and how strong the attacks on towns of rivals were. "folder=stories"
                                                  writes down in that folder what both sides of every open game had, wanted and
@@ -241,6 +243,7 @@ try
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
         ["fields", .. string[] rest] => LookAtFields(rest),
         ["wars", .. string[] rest] => WatchWars(rest),
+        ["castles", .. string[] rest] => Castles(rest),
         ["match", "every", .. string[] rest] => PlayEverybody(rest),
         ["match", string games, string one, string other, .. string[] rest] => PlayMatch(int.Parse(games), one, other, rest),
         _ => Fail(Usage),
@@ -546,6 +549,14 @@ static int Generate(ulong seed, string[] options)
     return 0;
 }
 
+static int Castles(string[] options)
+{
+    int[] numbers = [.. options.Select(int.Parse)];
+    new CastleReport(ContentLoader.Load(OrAll()), numbers.ElementAtOrDefault(0) is > 0 and int games ? games : 40, numbers.ElementAtOrDefault(1) is > 0 and int turns ? turns : 80)
+        .Print(numbers.Length > 2 ? numbers[2..] : [2, 4]);
+    return 0;
+}
+
 static int CheckMaps(string[] options)
 {
     int count = options.Length > 0 ? int.Parse(options[0]) : 1000;
@@ -574,10 +585,13 @@ static int CheckMaps(string[] options)
         // The length of a road says more than the distance on paper.
         int[] ways = [.. group.Select(world => Pathfinder.CostsFrom(world.BuildWorld(content), new GridPoint(world.Starts[0].X, world.Starts[0].Y))[(world.Starts[1].Y * size) + world.Starts[1].X]).Order()];
         Console.WriteLine($"{group.Key}: {ways.Length} worlds, from start 1 to start 2 {ways[ways.Length / 10]} / {ways[ways.Length / 2]} / {ways[ways.Length * 9 / 10]} movement points, "
-            + $"{group.Average(world => world.Sites.Count(site => content.Places[site.Place].Kind == PlaceKind.Hamlet)) / players:F1} hamlets for each player.");
+            + $"{group.Average(world => world.Sites.Count(site => content.Places[site.Place].Kind == PlaceKind.Hamlet)) / players:F1} hamlets for each player, "
+            + $"{group.Average(world => Castles(world, areAtPeace: true)) / players:F1} castles at peace, and {group.Average(world => Castles(world, areAtPeace: false)):F1} of marauders in all.");
     }
 
     return failed == 0 ? 0 : 1;
+
+    int Castles(MapFile world, bool areAtPeace) => world.Sites.Count(site => content.Places[site.Place].Kind == PlaceKind.Castle && site.Guards.Count == 0 == areAtPeace);
 }
 
 static int Play(string file, string[] options)

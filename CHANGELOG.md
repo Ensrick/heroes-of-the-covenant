@@ -7,6 +7,10 @@ and maps carry their own format versions.
 
 ### Changed
 
+- Random worlds are larger: 192 tiles instead of 128 in both directions for two players, and in the same proportion for
+  more of them. Castles stand out in the country. In two to four of them near every capital a lord lives in peace, and joins
+  you with everybody who defends the castle once you have cleared the lairs around it and hold its hamlets and villages. Eight
+  to sixteen others lie farther out, and marauders hold them.
 - Computers take their turns several times faster in large worlds. They still decide the same.
 - The leaders of armies are half as large on the map, so that they no longer look like giants beside towns and villages.
 - The plate at the end of a way to a fight begins with who should win, like "Probably a defeat", and then says what that

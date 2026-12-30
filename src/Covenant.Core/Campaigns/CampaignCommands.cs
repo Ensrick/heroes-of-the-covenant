@@ -405,6 +405,9 @@ public sealed record LairFilled(string Site, int From) : CampaignEvent;
 /// <param name="To">The new one. Creatures that take a place stay there as its guards, and it belongs to nobody.</param>
 public sealed record SiteTaken(string Site, int From, int To) : CampaignEvent;
 
+/// <summary>The lord of a castle now serves a player who has done all that they asked for. A <see cref="SiteTaken"/> comes before it.</summary>
+public sealed record CastleJoined(string Site, int Player) : CampaignEvent;
+
 public sealed record ArmyDestroyed(int Army) : CampaignEvent;
 
 /// <param name="IsPaid">False when the player's gold did not cover the upkeep, so that nobody healed.</param>

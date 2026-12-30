@@ -1,0 +1,74 @@
+using Covenant.Content;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>What the player sees of a castle whose lord lives in peace, until that lord joins them.</summary>
+internal sealed partial class SmokeTest
+{
+    /// <summary>
+    /// The panel, the note at the mouse and the list at the left say what the lord wants. Nobody can attack the castle. When the last thing is done,
+    /// the lord joins the player, who reads of it.
+    /// </summary>
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task WinALordOver(string pictures)
+    {
+        GameContent content = NewGame("Order").Content;
+        FactionDef[] factions = [.. content.ReadyMadeFactions().Take(2)];
+        MapFile map = MapEditor.Blank("Castle", 48) with
+        {
+            Starts = [new MapStart(factions[0], 8, 8, content.StartingArmyOf(factions[0])), new MapStart(factions[1], 32, 32, content.StartingArmyOf(factions[1]))],
+            Sites =
+            [
+                new MapSite("home", "base:capital", "Capital", 8, 8, 0, []), new MapSite("other", "base:capital", "Capital", 32, 32, 0, []),
+                new MapSite("castle", "base:castle", "Castle", 15, 8, 0, []), new MapSite("lair", "base:bandit-camp", "Bandit camp", 19, 8, 0, [new SquadSpec("base:goblin")]),
+                new MapSite("village", "base:village", "Village", 15, 13, 0, []),
+            ],
+        };
+        GameSession session = GameSession.OnMap(content, map, start: 0, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Site Find(string id) => campaign.State.Sites.Single(site => site.Id == id);
+        (Site castle, Site lair, Site village) = (Find("castle"), Find("lair"), Find("village"));
+        Army army = session.HumanArmies.Single();
+        const string Goal = "Win a lord over: Castle";
+
+        await ClickOn(castle.Position);
+        Check(main.Place?.Id == castle.Id && main.PlacePanel.Words.Contains("0 of 2 done.\nStill to do: beat those in Bandit camp, and take Village.", StringComparison.Ordinal),
+            $"the panel says what the lord wants, not \"{main.PlacePanel.Words}\"");
+        Check(main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), "all that the panel says of the castle is on the screen");
+        await MoveMouse(main.World.PlaceOnScreen(castle.Position, above: 28), by: Vector2.One, held: 0);
+        await WaitUntil(() => main.World.HoverNote is not null);
+        Check(main.World.HoverNote is { Title: "Its lord lives in peace", Detail: "0 of 2 done." }, $"the note at the mouse says it in short, not \"{main.World.HoverNote}\"");
+        Check(main.World.DangerAt(castle.Position) == Danger.None, "nobody has to fear a lord who lives in peace");
+        await Photograph($"{pictures}castle-at-peace");
+        Check(RowOf(Goal) is { Kind: TurnRowKind.Goal } row && row.Hint.Contains("Still to do: beat those in Bandit camp, and take Village.", StringComparison.Ordinal), $"the list names the lord, not only {RowsInTheList()}");
+
+        // Nobody can go there.
+        await ClickOnArmy(army.Position);
+        await ClickOn(castle.Position, above: 10, MouseButton.Right);
+        Check(main.World.Plan is null && main.Message == "The lord of this castle lives in peace. Nobody can attack or enter it.", $"an order to go there is refused, not \"{main.Message}\"");
+
+        // One of two things is done, and the army stands beside the other one.
+        Arrange(session, () =>
+        {
+            campaign.State.Players[session.HumanPlayer].Cleared.Add(lair.Id);
+            lair.Guards.Clear();
+            army.Position = StepsFrom(campaign, village.Position).First();
+        });
+        await ClickOn(village.Position);
+        Check(RowOf(Goal)!.Hint.Contains("1 of 2 done.\nStill to do: take Village.", StringComparison.Ordinal), $"what is done is not to do any more: \"{RowOf(Goal)!.Hint}\"");
+        await ClickOnArmy(army.Position);
+        await SendTo(village.Position);
+        await WaitUntil(() => castle.Owner == session.HumanPlayer);
+        Check(main.Message.Contains("The land around Castle is safe. Its lord joins you with everybody who defends it.", StringComparison.Ordinal), $"the top line says who joins, not \"{main.Message}\"");
+        Check(RowOf(Goal) is null, "nothing is left to do for this lord");
+        await ClickOn(castle.Position);
+        Check(main.PlacePanel.Cards.Count() == castle.Home.Count && castle.Home.Count > 0 && !main.PlacePanel.Words.Contains("lives in peace", StringComparison.Ordinal), $"the panel shows who defends it for the player, not \"{main.PlacePanel.Words}\"");
+        await Photograph($"{pictures}castle-joined");
+    }
+}

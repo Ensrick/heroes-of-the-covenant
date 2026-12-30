@@ -506,6 +506,9 @@ of the numbers for that.
   becomes the first of the `terrains`. Nothing grows on them on any map. Armies cross them like any other land.
 - `gate` belongs to the place where players start: the tile at which its roads begin in random worlds, `[0, 2]` for two
   tiles down. One of both numbers is 0, and the other goes from -4 to 4. Without it they can come from any side.
+- `land` belongs to places of the kind `castle`: how far their land reaches, in movement points as the crow flies, 750 for 15
+  tiles. A castle needs a `home` defence, and cannot have `income`, `yields`, `followers`, `recruits` or a `ceiling`. A pack
+  without any castle gets random worlds without them. See [Castles](../design/world.md#castles).
 - `pull` belongs to settlements: how far they draw raw goods, 3 for towns and 1 for villages. Everything goes where the
   distance divided by that number is the lowest.
 - A hamlet looks like fields. `shape` can also be `pasture`, `fishery`, `vineyard` or `mine`.

@@ -135,7 +135,7 @@ public class MapGeneratorTests
     public void Random_worlds_have_every_lair_and_other_guards_every_time()
     {
         // The rarest group holds a village in eight of 100 worlds, and only a third of the worlds have a mine. So it takes many of them.
-        MapFile[] worlds = [.. Enumerable.Range(0, 150).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings with { Size = 128 }, (ulong)seed))];
+        MapFile[] worlds = [.. Enumerable.Range(0, 150).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings with { Size = MapSettings.SizeFor(2) }, (ulong)seed))];
         Assert.Empty(LairChecks.OfWorlds(Content, worlds));
         Assert.All(Content.Places.Values.Where(place => place.OtherGuards is not null), place =>
         {
@@ -211,9 +211,9 @@ public class MapGeneratorTests
 
     /// <summary>Everyone has as much room as in a duel, and finds the same things.</summary>
     [Theory]
-    [InlineData(3, 160)]
-    [InlineData(5, 224)]
-    [InlineData(8, 256)]
+    [InlineData(3, 224)]
+    [InlineData(5, 288)]
+    [InlineData(8, 384)]
     public void There_are_fair_worlds_for_any_number_of_players(int players, int size)
     {
         Assert.Equal(size, MapSettings.SizeFor(players));
@@ -226,7 +226,7 @@ public class MapGeneratorTests
             AssertEveryoneCanFreeATemple(map);
 
             // Nobody finds a town of other people where theirs should be.
-            IEnumerable<string> homes = map.StartCampaign(Content, seed: 1, humanStart: null).State.Sites.Select(site => site.People?.Name).OfType<string>();
+            IEnumerable<string> homes = map.StartCampaign(Content, seed: 1, humanStart: null).State.Sites.Where(site => Content.Places[site.Place].Kind == PlaceKind.Town).Select(site => site.People?.Name).OfType<string>();
             Assert.All(homes.CountBy(name => name), towns => Assert.Equal(2, towns.Value));
 
             Torus grid = new(size, size);

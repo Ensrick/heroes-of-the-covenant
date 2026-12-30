@@ -158,7 +158,7 @@ public sealed partial class Campaign
         }
 
         bool isTaken = taken.To == player;
-        bool isLarge = kind is PlaceKind.Town or PlaceKind.Temple;
+        bool isLarge = kind is PlaceKind.Town or PlaceKind.Temple or PlaceKind.Castle;
         if (isTaken || taken.From == player)
         {
             int other = isTaken ? taken.From : taken.To;

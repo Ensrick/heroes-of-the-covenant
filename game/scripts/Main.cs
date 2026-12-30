@@ -1559,7 +1559,7 @@ public partial class Main : Node
     {
         if (_world.Plan is not { } plan)
         {
-            return Text("refusal.no-path");
+            return Text(_session.View.SiteAt(tile) is { } site && _session.View.IsAtPeace(site) ? "refusal.at-peace" : "refusal.no-path");
         }
 
         PlayerView view = _session.View;
@@ -2346,6 +2346,9 @@ public partial class Main : Node
             case SiteTaken taken when taken.From == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Kind != PlaceKind.Lair:
                 _news.Add(TakenBy(taken.To, SiteNamed(taken.Site)));
                 break;
+            case CastleJoined joined when joined.Player == _session.HumanPlayer:
+                _news.Add(new News($"The lord of {SiteNamed(joined.Site).Name} joins you.", SiteNamed(joined.Site).Position));
+                break;
             case BuildingFinished finished when finished.Player == _session.HumanPlayer:
                 TellOfBuilding(finished);
                 break;
@@ -2907,6 +2910,7 @@ public partial class Main : Node
     /// <summary>In few words, to go on after the name of a place.</summary>
     private string WhoseIs(Site site) => site.Owner == _session.HumanPlayer ? "yours"
         : site.Owner != Player.Nobody ? $"held by {_session.NameOf(site.Owner)}"
+        : _session.View.IsAtPeace(site) ? "at peace"
         : _session.View.DefendersAt(site.Position).Count > 0 ? "guarded" : "unguarded";
 
     private void Say(string text)
@@ -2920,6 +2924,7 @@ public partial class Main : Node
     {
         TooFar => "This army cannot get any closer this turn. It marches on by itself when you end your turn.",
         "refusal.no-path" => "There is no way to get there.",
+        "refusal.at-peace" => "The lord of this castle lives in peace. Nobody can attack or enter it.",
         "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",
         "refusal.battle-pending" => "A battle has to be fought first.",
         "refusal.no-battle" => "There is no battle to fight.",

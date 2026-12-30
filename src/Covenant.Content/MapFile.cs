@@ -285,7 +285,7 @@ public sealed record MapFile(
                 Place = site.Place,
                 Name = site.Name,
                 Position = position,
-                People = place.Kind == PlaceKind.Town ? ClosestTo(site) : null,
+                People = place.Kind is PlaceKind.Town or PlaceKind.Castle ? ClosestTo(site) : null,
                 Houses = HousesOf(content, site).Houses,
                 BuiltBy = BuildersOf(site),
                 Owner = owner,
@@ -299,6 +299,7 @@ public sealed record MapFile(
         }
 
         Campaign campaign = new(content, world, state);
+        campaign.DivideLand();
         for (int player = 0; player < state.Players.Count; player++)
         {
             campaign.GiveGold(player, content.Rules.StartingGold);

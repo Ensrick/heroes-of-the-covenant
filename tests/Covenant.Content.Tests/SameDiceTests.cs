@@ -32,16 +32,16 @@ public class SameDiceTests
         Assert.Equal(4171364523775671519UL, hash.Value);
     }
 
-    /// <summary>The computer leads four peoples of mixed races. Captives are freed and merchants offer weapons in both worlds.</summary>
+    /// <summary>The computer leads four peoples of mixed races. Captives are freed and merchants offer weapons in both worlds. The larger one has castles.</summary>
     [Theory]
-    [InlineData(2, 17591917726199451300UL)]
-    [InlineData(3, 3876772731461712735UL)]
-    public void Every_machine_plays_the_same_campaign(int seed, ulong expected)
+    [InlineData(2, 192, 17591917726199451300UL)]
+    [InlineData(3, 256, 10702722132065709730UL)]
+    public void Every_machine_plays_the_same_campaign(int seed, int size, ulong expected)
     {
         const int Turns = 25;
         const int Players = 4;
         IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [.. Enumerable.Repeat(FactionWish.Any, Players)], [], (ulong)seed);
-        MapFile map = MapGenerator.Generate(Content, new MapSettings(MapSettings.SizeFor(Players), factions), (ulong)seed);
+        MapFile map = MapGenerator.Generate(Content, new MapSettings(size, factions), (ulong)seed);
         Campaign campaign = map.StartCampaign(Content, (ulong)seed, humanStart: null);
         while (campaign.State.Turn <= Turns)
         {
