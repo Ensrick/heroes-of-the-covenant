@@ -8,13 +8,17 @@ namespace Covenant.Game;
 /// <summary>Shows the world as the player knows it, and the path that they plan.</summary>
 public partial class WorldView : TileView
 {
-    private const float TravellerHeight = 58;
-
     /// <summary>From the feet of travellers to the upper edge of the words above them.</summary>
-    private const float HintHeight = TravellerHeight + 20;
+    private const float HintHeight = PersonHeight + 20;
+
+    /// <summary>How far above the feet of travellers the words that say who they are begin.</summary>
+    internal const float WordsAbove = PersonHeight + 4;
+
+    /// <summary>The same for the point that <see cref="TravellerOnScreen"/> says.</summary>
+    internal const float TravellerAbove = PersonHeight / 2;
 
     /// <summary>How far apart travellers stand on the same tile.</summary>
-    private const float TravellerWidth = 34;
+    private const float TravellerWidth = 22;
 
     /// <summary>Whoever is on the way in peace looks the same, whichever people they come from.</summary>
     private static readonly LookDef Mercenary = new(Weapon: WeaponShape.Sword, Shield: ShieldShape.Round, Helmet: true, Cloth: "d8d3c4");
@@ -229,7 +233,7 @@ public partial class WorldView : TileView
     internal Vector2 ArmyOnScreen(GridPoint tile)
     {
         Vector2 foot = FootOfArmy(tile, Vector2.Zero);
-        Vector2[] parts = [.. ((float[])[30, 46, 4]).Select(height => ToScreen(tile, above: height - foot.Y, aside: foot.X))];
+        Vector2[] parts = [.. ((float[])[PersonHeight / 2, PersonHeight * 0.8f, 4]).Select(height => ToScreen(tile, above: height - foot.Y, aside: foot.X))];
         int free = Array.FindIndex(parts, part => !Names.Any(name => name.Box.Grow(3).HasPoint(part)));
         return parts[Math.Max(0, free)];
     }
@@ -238,7 +242,7 @@ public partial class WorldView : TileView
     internal Vector2 TravellerOnScreen(GridPoint tile, int number = 0)
     {
         Vector2 foot = FootOfTraveller(tile, Vector2.Zero, number);
-        return ToScreen(tile, above: 24 - foot.Y, aside: foot.X);
+        return ToScreen(tile, above: TravellerAbove - foot.Y, aside: foot.X);
     }
 
     public override void _Draw()
@@ -334,7 +338,7 @@ public partial class WorldView : TileView
             {
                 // Just above their signs.
                 Vector2 middle = (FootOfTraveller(tile, Vector2.Zero, 0) + FootOfTraveller(tile, Vector2.Zero, travellers.Count - 1)) / 2;
-                DrawNote(tile, middle - new Vector2(0, TravellerHeight + 4), EffectText.Passers(travellers));
+                DrawNote(tile, middle - new Vector2(0, WordsAbove), EffectText.Passers(travellers));
             }
         }
 
