@@ -13,6 +13,8 @@ and maps carry their own format versions.
   to sixteen others lie farther out, and marauders hold them.
 - Computers take their turns several times faster in large worlds. They still decide the same.
 - The leaders of armies are half as large on the map, so that they no longer look like giants beside towns and villages.
+- With the largest text on a low screen, the list of buildings in a town begins with the name of the building that a goal
+  leads to. Before, the name was cut off if somebody with a long title made the card higher than the list.
 - The plate at the end of a way to a fight begins with who should win, like "Probably a defeat", and then says what that
   costs. The strength of both sides stands below, because the larger number does not always win.
 - Followers with nothing to do go by themselves to the closest town or village that has work for them, before they go on
