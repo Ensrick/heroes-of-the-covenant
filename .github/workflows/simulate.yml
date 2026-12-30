@@ -56,6 +56,17 @@ jobs:
           arguments+=("${changes[@]}")
           dotnet run --project src/Covenant.Cli -c Release -- "${arguments[@]}" | tee report.txt
           { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Where the time goes
+        if: inputs.report == 'castles'
+        run: |
+          dotnet tool install dotnet-trace --tool-path tools-for-now
+          ./tools-for-now/dotnet-trace collect -o game.nettrace -- dotnet src/Covenant.Cli/bin/Release/net10.0/Covenant.Cli.dll castles 1 60 4 > collected.txt 2>&1 || true
+          tail -c 1500 collected.txt
+          ls -l game.nettrace
+          echo "== itself"
+          ./tools-for-now/dotnet-trace report game.nettrace topN -n 40 -v
+          echo "== with all that it calls"
+          ./tools-for-now/dotnet-trace report game.nettrace topN -n 120 --inclusive -v
       - if: inputs.report == 'wars'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
