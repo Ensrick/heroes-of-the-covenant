@@ -11,6 +11,9 @@ public partial class WorldView : TileView
     /// <summary>From the feet of travellers to the upper edge of the words above them.</summary>
     private const float HintHeight = PersonHeight + 20;
 
+    /// <summary>How far above the feet of travellers the words that say who they are begin.</summary>
+    internal const float WordsAbove = PersonHeight + 4;
+
     /// <summary>How far apart travellers stand on the same tile.</summary>
     private const float TravellerWidth = 22;
 
@@ -332,7 +335,7 @@ public partial class WorldView : TileView
             {
                 // Just above their signs.
                 Vector2 middle = (FootOfTraveller(tile, Vector2.Zero, 0) + FootOfTraveller(tile, Vector2.Zero, travellers.Count - 1)) / 2;
-                DrawNote(tile, middle - new Vector2(0, PersonHeight + 4), EffectText.Passers(travellers));
+                DrawNote(tile, middle - new Vector2(0, WordsAbove), EffectText.Passers(travellers));
             }
         }
 
