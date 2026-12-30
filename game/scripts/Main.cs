@@ -1568,8 +1568,9 @@ public partial class Main : Node
         }
 
         PlayerView view = _session.View;
-        string time = plan.ReachableSteps == plan.Path.Steps.Count ? "Reachable this turn." : "Takes more than one turn. The army marches on by itself when you end your turn.";
+        string time = plan.ReachableSteps == plan.Steps ? "Reachable this turn." : "Takes more than one turn. The army marches on by itself when you end your turn.";
         return !view.IsExplored(tile) ? $"{time} Nobody has seen this land yet, so the way may turn out longer."
+            : plan.EndsAtGate ? plan.Steps == 0 ? CastleText.Siege(view, view.SiteAt(tile)!) : $"{time} {CastleText.Siege(view, view.SiteAt(tile)!)}"
             : plan.EndsInBattle ? $"{time} {CompareStrength(marching, view.DefendersAt(tile))}"
                 + (view.IsInSight(tile) ? string.Empty : $" That was on turn {view.SeenOn(view.SiteAt(tile)!)}.")
             : view.ArmyAt(tile) is null ? time
@@ -1582,7 +1583,13 @@ public partial class Main : Node
     /// <param name="isSure">Whether the player has agreed already to what somebody loses who marches.</param>
     private void Travel(Army army, GridPoint tile, bool isSure = false)
     {
-        if (!isSure && AsksAboutStudies(() => Travel(army, tile, isSure: true)))
+        if (StandsAtGate(army, tile))
+        {
+            AskToBesiege(army, tile);
+            return;
+        }
+
+        if (!isSure && (AsksAboutStudies(() => Travel(army, tile, isSure: true)) || AsksAboutSiege(army, tile, () => Travel(army, tile, isSure: true))))
         {
             return;
         }
@@ -1610,7 +1617,7 @@ public partial class Main : Node
         string stop = result.Events.OfType<ArmyHalted>().SingleOrDefault() is { } halted ? Explain(halted)
             : _session.View.PlanTravel(Selected, tile) is null && Selected.Position != tile ? Text("refusal.no-path")
             : string.Empty;
-        if (stop.Length == 0 && _session.View.State.Pending is null && Selected.Position != tile)
+        if (stop.Length == 0 && _session.View.State.Pending is null && Selected.Position != tile && !StandsAtGate(Selected, tile))
         {
             SetGoal(Selected.Id, tile);
             ShowGoal();
@@ -1636,6 +1643,12 @@ public partial class Main : Node
     private void Visit(GridPoint tile, bool isNew)
     {
         PlayerView view = _session.View;
+        if (Selected is { } besieger && StandsAtGate(besieger, tile))
+        {
+            WhenArrived(() => AskToBesiege(besieger, tile));
+            return;
+        }
+
         if (Selected is { } army && HasMet(army, tile))
         {
             Meet(army, isFollowed: true);
@@ -2017,6 +2030,7 @@ public partial class Main : Node
     {
         LordFell fell when fell.Player != _session.HumanPlayer => $"The lord of {_session.NameOf(fell.Player)} has fallen.",
         PlayerDefeated beaten => $"{_session.NameOf(beaten.Player)} is out of the game.",
+        SiegeEnded ended when ended.Player == _session.HumanPlayer => $"The siege of {_session.View.State.Sites.Find(site => site.Id == ended.Site)?.Name ?? "the castle"} is over, and the siege equipment is lost.",
         _ => null,
     };
 
@@ -2129,6 +2143,12 @@ public partial class Main : Node
         PlayerView view = _session.View;
         IReadOnlyList<Squad> free = CampaignView.FreeToMarch(army);
         if (free.Count == 0)
+        {
+            return false;
+        }
+
+        // Whoever besieges a castle has something to do. The list has a line of its own for that.
+        if (view.BesiegedBy(army) is not null)
         {
             return false;
         }
@@ -2254,7 +2274,7 @@ public partial class Main : Node
 
         _world.ShowMarch(result.Events);
         Army? there = _session.View.FindArmy(id);
-        if (there is null || there.Position == goal)
+        if (there is null || there.Position == goal || StandsAtGate(there, goal))
         {
             _goals.Remove(id);
         }
@@ -2286,9 +2306,19 @@ public partial class Main : Node
         SeeWhatHappened(() => AskAboutSpoils(result, () =>
         {
             // Before those whom it has reached go on, the player can deal with them.
-            if (_session.View.FindArmy(id) is { } arrived && HasMet(arrived, goal))
+            if (_session.View.FindArmy(id) is not { } arrived)
+            {
+                return;
+            }
+
+            if (HasMet(arrived, goal))
             {
                 Meet(arrived, isFollowed: false);
+            }
+            else if (StandsAtGate(arrived, goal))
+            {
+                ShowArmy(arrived);
+                WhenArrived(() => AskToBesiege(arrived, goal));
             }
         }));
         return news.Length == 0 && !_dialog.Visible && !IsArriving;
@@ -2381,6 +2411,13 @@ public partial class Main : Node
                 break;
             case DeedDone done when done.Victim == _session.HumanPlayer:
                 _news.Add(NewsOf(done, SiteNamed(done.Site)));
+                break;
+            case SiegeBegan siege when SiteNamed(siege.Site) is { } besieged && besieged.Owner == _session.HumanPlayer:
+                _news.Add(new News($"Besieged: {besieged.Name}", besieged.Position, $"by {_session.NameOf(siege.Player)}")
+                {
+                    Sentence = $"{_session.NameOf(siege.Player)} besieges {besieged.Name}.",
+                    Explanation = CastleText.Siege(_session.View, besieged),
+                });
                 break;
             case PlaceRaided raided when raided.Victim == _session.HumanPlayer:
                 _news.Add(NewsOf(raided, SiteNamed(raided.Site)));
@@ -2943,6 +2980,7 @@ public partial class Main : Node
         TooFar => "This army cannot get any closer this turn. It marches on by itself when you end your turn.",
         "refusal.no-path" => "There is no way to get there.",
         "refusal.at-peace" => "The lord of this castle lives in peace. Nobody can attack or enter it.",
+        "refusal.siege" => "The gate of this castle is shut. Nobody can attack it without siege equipment.",
         "refusal.sack" => "Only in the turn in which you take a place can you pillage or raze it.",
         "refusal.riders" => "These riders protect the land of their castle by themselves. Nobody can order them or join them.",
         "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",

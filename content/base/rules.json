@@ -278,5 +278,9 @@
     "pillagedTurns": 8,
     "razedTurns": 20,
     "razeOdds": 5000
+  },
+  "sieges": {
+    "price": 400,
+    "turns": 3
   }
 }

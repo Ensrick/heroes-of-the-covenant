@@ -108,6 +108,11 @@ public static class CampaignAi
                 return deed;
             }
 
+            if (SiegeLots.Choose(campaign, player, threats) is { } siege)
+            {
+                return siege;
+            }
+
             if (DeedLots.GoThere(campaign, player, threats, army => WillFight(campaign, army, threats)) is { } way)
             {
                 return way;
@@ -580,6 +585,12 @@ public static class CampaignAi
             return null;
         }
 
+        if (threats is not null && SiegeLots.HoldOf(campaign, army, threats) is { } castle)
+        {
+            return campaign.IsEquipped(army.Owner, castle) && campaign.PlanTravel(army, castle.Position) is { ReachableSteps: > 0 }
+                ? new MoveArmy(army.Id, castle.Position, army == whole ? null : [.. army.Squads.Select(squad => squad.Id)]) : null;
+        }
+
         TravelField costs = campaign.TravelCosts(army);
         TravelPlan? plan = threats is null ? PlansFor(campaign, army, Wild.GoalsOf(campaign, army, costs), costs).FirstOrDefault() : ChoosePlan(campaign, army, threats, costs);
         if (plan is null or { ReachableSteps: 0 })
@@ -832,13 +843,13 @@ public static class CampaignAi
     /// <summary>Everything that could be attacked.</summary>
     private static IEnumerable<Target> Targets(CampaignView campaign, int owner)
     {
-        foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
+        foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner && SiegeLots.CanTry(campaign, owner, army.Position)))
         {
             yield return TargetAt(campaign, owner, army.Position, army.Owner, campaign.DefendersAt(army.Position), campaign.Content.Rules.Opponent.SiteOdds);
         }
 
         // A lair that was emptied by someone else is not worth the way.
-        foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null && !campaign.IsAtPeace(site)
+        foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null && !campaign.IsAtPeace(site) && SiegeLots.CanTry(campaign, owner, site.Position)
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
             yield return TargetAt(campaign, owner, site.Position, site.Owner, ExpectedAt(campaign, site), OddsAt(campaign, site));

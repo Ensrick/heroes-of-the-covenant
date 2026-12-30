@@ -388,13 +388,14 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             return null;
         }
 
-        bool endsInBattle = hostile.Contains(destination);
+        bool endsAtGate = IsShutTo(army.Owner, destination);
+        bool endsInBattle = !endsAtGate && hostile.Contains(destination);
         if ((costs ?? new TravelField(Map, army.Position, hostile)).PathTo(destination) is not { } path)
         {
             return null;
         }
 
-        int steps = StepsThisTurn(squads, path);
+        int steps = Math.Min(StepsThisTurn(squads, path), path.Steps.Count - (endsAtGate ? 1 : 0));
         if (endsInBattle && steps == path.Steps.Count && IsTaken(steps)
             && Pathfinder.Find(Map, army.Position, destination, hostile.Concat(State.Armies.Select(other => other.Position))) is { } detour
             && StepsThisTurn(squads, detour) == detour.Steps.Count)
@@ -407,7 +408,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             steps--;
         }
 
-        return new TravelPlan(path, steps, endsInBattle);
+        return new TravelPlan(path, steps, endsInBattle, endsAtGate);
 
         // Nobody can stop where a friendly army stands, not even to attack the next tile. Only at the end they join it.
         bool IsTaken(int count)
@@ -425,7 +426,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public IReadOnlyList<int> StagesOf(TravelPlan plan, IReadOnlyCollection<Squad> squads)
     {
         List<int> stages = [plan.ReachableSteps];
-        while (stages[^1] < plan.Path.Steps.Count)
+        while (stages[^1] < plan.Steps)
         {
             stages.Add(stages[^1] + StepsWith(FullMovement(squads), isRested: true, plan.Path.Steps.Skip(stages[^1])));
         }

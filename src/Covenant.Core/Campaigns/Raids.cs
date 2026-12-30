@@ -21,7 +21,7 @@ internal static class Raids
 
         foreach (Site castle in state.Sites.Where(site => site is { Owner: Player.Nobody, Guards.Count: > 0 } && campaign.PlaceOf(site).Kind == PlaceKind.Castle))
         {
-            if (campaign.RidersOutside(castle) is not null || !Rng.ForPurpose(state.Seed, $"raid-{castle.Id}", state.Turn).Chance(rules.Odds)
+            if (castle.Siege is not null || campaign.RidersOutside(castle) is not null || !Rng.ForPurpose(state.Seed, $"raid-{castle.Id}", state.Turn).Chance(rules.Odds)
                 || campaign.FreeTileBeside(castle.Position, castle.Position) is not { } tile)
             {
                 continue;

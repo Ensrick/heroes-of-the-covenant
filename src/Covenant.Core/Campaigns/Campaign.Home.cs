@@ -54,7 +54,8 @@ public sealed partial class Campaign
     /// </summary>
     private void ReturnHome(int owner)
     {
-        foreach (Site site in State.Sites.Where(site => site.Owner == owner))
+        // Nobody gets into a castle that somebody besieges.
+        foreach (Site site in State.Sites.Where(site => site.Owner == owner && site.Siege is null))
         {
             foreach (Squad squad in site.Home)
             {

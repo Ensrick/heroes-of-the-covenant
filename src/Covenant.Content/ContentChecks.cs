@@ -340,6 +340,11 @@ internal static class ContentChecks
             .. InRange("rules", "raids.razedTurns", raids.RazedTurns, raids.PillagedTurns, 1000),
             .. InRange("rules", "raids.razeOdds", raids.RazeOdds, 0, FixedMath.Whole),
         ],
+        .. rules.Sieges is not { } sieges ? (string[])[] :
+        [
+            .. InRange("rules", "sieges.price", sieges.Price, 0, 100_000),
+            .. InRange("rules", "sieges.turns", sieges.Turns, 0, 100),
+        ],
         .. InRange("rules", "sight.army", rules.Sight.Army, 4 * Torus.StraightStep, MostSight),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 200 * Torus.StraightStep),
         .. InRange("rules", "sight.smallest", rules.Sight.Smallest, CampaignView.SmallestVisibility, MostSight),

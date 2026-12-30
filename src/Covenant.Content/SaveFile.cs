@@ -192,6 +192,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "a castle or a lair is not there.";
         }
 
+        if (state.Sites.Concat(state.RememberedSites()).Any(site => site.Siege is { } siege && (siege.Player < 0 || siege.Player >= state.Players.Count)))
+        {
+            yield return "somebody besieges a castle who does not play.";
+        }
+
         if (state.Armies.Exists(army => army.Booty < 0) || state.Sites.Exists(site => site.Ruins < 0))
         {
             yield return "what raiders have taken or destroyed is less than nothing.";

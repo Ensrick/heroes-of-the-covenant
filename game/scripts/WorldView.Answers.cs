@@ -254,7 +254,7 @@ public partial class WorldView
         string[] numbers = [HaveGrown() || StrengthOfAttack is not { } ours ? string.Empty : $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}", WhenSeen()];
         string[] detail =
         [
-            string.Join(". ", numbers.Where(part => part.Length > 0)), seen.Length > 0 ? $"An army was here, too: {seen}" : string.Empty,
+            string.Join(". ", numbers.Where(part => part.Length > 0)), CastleText.SiegeInShort(view, tile), seen.Length > 0 ? $"An army was here, too: {seen}" : string.Empty,
             army is null ? string.Empty : ThemeText.OnPlate(ThemeText.LineOf(Session, army), IsCrowded()),
         ];
         return new MapNote(

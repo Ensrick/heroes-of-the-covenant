@@ -106,6 +106,9 @@ public sealed record GameRules
     /// <summary>In a pack that says nothing about it, nobody sets out from the castles of marauders to raid.</summary>
     public RaidRules? Raids { get; init; }
 
+    /// <summary>In a pack that says nothing about it, everybody can attack a castle like any other place.</summary>
+    public SiegeRules? Sieges { get; init; }
+
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
@@ -335,6 +338,11 @@ public sealed record WildRules(
 /// <param name="RazedTurns">The same for one that has been razed.</param>
 /// <param name="RazeOdds">The chance that they raze a place where there is less than half as much to take as usual, because it has been pillaged already or its owner is poor.</param>
 public sealed record RaidRules(int From, int Odds, int Squads, int Range, int TakenTurns, int PillagedTurns, int RazedTurns, int RazeOdds);
+
+/// <summary>What siege equipment takes. Nobody can attack a castle that somebody defends without it.</summary>
+/// <param name="Price">Gold that an army beside the castle pays for it.</param>
+/// <param name="Turns">How long it takes to build.</param>
+public sealed record SiegeRules(int Price, int Turns);
 
 /// <param name="Distance">Where it begins, in movement points over open ground.</param>
 public sealed record LevelRange(int Distance, int Lowest, int Highest);

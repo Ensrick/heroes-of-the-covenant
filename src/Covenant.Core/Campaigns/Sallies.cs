@@ -29,7 +29,7 @@ internal static class Sallies
         TravelField costs = view.TravelCosts(riders);
         IEnumerable<GridPoint> enemies = view.State.Armies.Where(army => army.Owner != castle.Owner && IsInLand(campaign, castle, army.Position)).Select(army => army.Position);
         IEnumerable<GridPoint> goals = costs.Closest(enemies.Concat(LostTo(campaign, castle).Select(site => site.Position)).Distinct(), goal => goal)
-            .Select(goal => goal.Item).Where(goal => CanBeat(view, squads, goal));
+            .Select(goal => goal.Item).Where(goal => !view.IsShutTo(castle.Owner, goal) && CanBeat(view, squads, goal));
         TravelPlan? plan = goals.Concat(outside is null ? [] : [castle.Position]).Select(goal => view.PlanTravel(riders, goal, costs: costs)).FirstOrDefault(plan => plan is { ReachableSteps: > 0 });
         if (plan is null)
         {

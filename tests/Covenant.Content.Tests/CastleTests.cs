@@ -231,7 +231,7 @@ public class CastleTests
 
     private static Army ArmyOf(Campaign campaign, int player) => campaign.State.Armies.Single(army => army.Owner == player);
 
-    /// <summary>The army of a player walks to a place and beats whoever is there, however many turns it takes.</summary>
+    /// <summary>The army of a player walks to a place and beats whoever is there, however many turns it takes. A castle it besieges first.</summary>
     private static List<CampaignEvent> Go(Campaign campaign, int player, string id)
     {
         List<CampaignEvent> events = [];
@@ -244,6 +244,12 @@ public class CastleTests
 
         for (int turn = 0; turn < 10 && ArmyOf(campaign, player).Position != goal; turn++)
         {
+            if (campaign.CanBesiege(ArmyOf(campaign, player), Find(campaign, id)))
+            {
+                campaign.GiveGold(player, campaign.Content.Rules.Sieges!.Price);
+                events.AddRange(campaign.Execute(new Besiege(ArmyOf(campaign, player).Id, id)).Events);
+            }
+
             CommandResult march = campaign.Execute(new MoveArmy(ArmyOf(campaign, player).Id, goal));
             events.AddRange(march.Events);
             if (campaign.State.Pending is not null)

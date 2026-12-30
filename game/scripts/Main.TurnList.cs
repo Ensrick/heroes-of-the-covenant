@@ -50,7 +50,7 @@ public partial class Main
         TurnRow[] heirs = isOpen && IsWithoutLord ? [.. returns, .. temples] : [];
         int first = heirs.Length > 0 && FindALord() is not null ? 1 : 0;
         _turnList.Show(isOpen
-            ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. Deeds(), .. orders.Take(first), .. heirs, .. orders.Skip(first), .. UnderWay(), .. Healers(), .. Studies(), .. SpotsToSee(), .. returns.Except(heirs), .. Smiths(), .. Goals(), .. temples.Except(heirs), .. SmithsToCome()]
+            ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. Deeds(), .. orders.Take(first), .. heirs, .. orders.Skip(first), .. UnderWay(), .. Sieges(areReady: false), .. Healers(), .. Studies(), .. SpotsToSee(), .. returns.Except(heirs), .. Smiths(), .. Goals(), .. temples.Except(heirs), .. SmithsToCome()]
             : []);
 
         // Nothing is left to do but this.
@@ -157,6 +157,11 @@ public partial class Main
         if (WayToGoal() is { Kind: TurnRowKind.Order } way)
         {
             yield return way;
+        }
+
+        foreach (TurnRow siege in Sieges(areReady: true))
+        {
+            yield return siege;
         }
 
         foreach (Army army in _session.HumanArmies.Where(IsIdle))

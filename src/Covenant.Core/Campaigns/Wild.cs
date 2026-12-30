@@ -136,7 +136,7 @@ internal static class Wild
     {
         Torus grid = campaign.Map.Grid;
         WildRules rules = campaign.Content.Rules.Wild;
-        foreach ((GridPoint prey, int _) in costs.Closest(Prey(campaign).Where(prey => costs.IsWithin(prey, rules.Range)), prey => prey)
+        foreach ((GridPoint prey, int _) in costs.Closest(Prey(campaign).Where(prey => costs.IsWithin(prey, rules.Range) && !campaign.IsShutTo(Player.Nobody, prey)), prey => prey)
             .Where(prey => (long)campaign.StrengthAt(prey.Item, band.Squads) * FixedMath.Whole >= (long)campaign.StrengthAt(prey.Item, campaign.DefendersAt(prey.Item)) * rules.FightOdds))
         {
             yield return prey;

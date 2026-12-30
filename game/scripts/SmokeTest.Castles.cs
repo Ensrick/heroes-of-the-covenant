@@ -153,7 +153,50 @@ internal sealed partial class SmokeTest
         await ClickOnArmy(raiders.Position);
         Check(main.Message.Contains($"They carry {EffectText.Gold(raiders.Booty)} gold away.", StringComparison.Ordinal), $"a click on the raiders says what they carry, not \"{main.Message}\"");
         await Photograph($"{pictures}raiders");
+        await BesiegeACastle(session, castle, pictures);
         await PillageACastle(session, castle, pictures);
+    }
+
+    /// <summary>
+    /// The gate of the castle is shut, so an army that goes there stops beside it, and the player is asked whether to besiege it. The list and the panel
+    /// say when the equipment is ready. The player has to agree before the army gives it up.
+    /// </summary>
+    private async Task BesiegeACastle(GameSession session, Site castle, string pictures)
+    {
+        Campaign campaign = session.Truth;
+        Army army = session.HumanArmies.Single();
+        SiegeRules rules = session.Content.Rules.Sieges!;
+        GridPoint away = campaign.Map.Grid.Offset(castle.Position, new GridPoint(0, 3));
+        Arrange(session, () =>
+        {
+            campaign.State.Armies.RemoveAll(other => other.Owner == Player.Nobody);
+            army.Position = away;
+            campaign.GiveGold(session.HumanPlayer, rules.Price + 100);
+        });
+        await ClickOn(castle.Position);
+        Check(main.PlacePanel.Words.Contains($"Its gate is shut. Nobody can attack it without siege equipment, which takes an army beside it {EffectText.Gold(rules.Price)} gold", StringComparison.Ordinal),
+            $"the panel says what an attack takes, not \"{main.PlacePanel.Words}\"");
+        Check(main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), "all that the panel says of a castle with a shut gate is on the screen");
+        await ClickOnArmy(army.Position);
+        await ClickOn(castle.Position, with: MouseButton.Right);
+        await Photograph($"{pictures}castle-shut");
+        await ClickOn(castle.Position, with: MouseButton.Right);
+        await WaitUntil(() => !main.IsArriving && main.Dialog.Visible);
+        Check(campaign.State.Pending is null && campaign.Map.Grid.AreAdjacent(army.Position, castle.Position), "the army stops beside the castle, and no battle begins");
+        await Photograph($"{pictures}castle-siege");
+        await Choose($"Besiege: {EffectText.Gold(rules.Price)} gold");
+        Check(castle.Siege?.Player == session.HumanPlayer && campaign.State.Players[session.HumanPlayer].Gold == 100, "the siege has begun, and the equipment is paid for");
+        Check(RowOf("Siege: Castle") is { Kind: TurnRowKind.UnderWay } row && row.Detail == $"Siege equipment in {ConstructionText.Turns(rules.Turns)}", $"the list says when it is ready: {RowsInTheList()}");
+        await ClickOnArmy(army.Position);
+        await SendTo(away);
+        Check(main.Dialog.Visible && ButtonsNamed("Stay").Any(), "the game asks before the siege is given up");
+        await Choose("Stay");
+        Check(castle.Siege is not null, "whoever stays keeps the equipment");
+        Arrange(session, () => castle.Siege = castle.Siege! with { Ready = campaign.State.Turn });
+        await ClickOn(castle.Position);
+        Check(RowOf("Attack: Castle") is { Kind: TurnRowKind.Order }, $"the list says that the army can attack now: {RowsInTheList()}");
+        Check(main.PlacePanel.Words.Contains("the siege equipment is ready", StringComparison.Ordinal), $"so does the panel, not \"{main.PlacePanel.Words}\"");
+        await Photograph($"{pictures}castle-besieged");
     }
 
     /// <summary>The window after the battle for a castle has buttons to pillage and to raze it. The top line says what has come of it.</summary>
@@ -161,7 +204,6 @@ internal sealed partial class SmokeTest
     {
         Campaign campaign = session.Truth;
         Army army = session.HumanArmies.Single();
-        Arrange(session, () => army.Position = StepsFrom(campaign, castle.Position).First());
         await ClickOnArmy(army.Position);
         await SendTo(castle.Position);
         await Choose("Fight");

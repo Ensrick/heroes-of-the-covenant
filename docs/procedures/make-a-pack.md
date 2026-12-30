@@ -247,6 +247,8 @@ have it:
 - `raids` of `rules.json` says when marauders set out from their castles, how many, what they take and for how long a place
   suffers from it, see [Castles](../design/world.md#castles). Players who conquer a place can do the same. `plunder` of a
   place is gold that it brings then on top of what it makes. Without `raids`, nobody does any of this.
+- `sieges` of `rules.json` is what siege equipment costs in gold, `price`, and how many `turns` it takes. Without it,
+  everybody can attack a castle like any other place.
 
 To give an ability of the open set to a unit of your own, copy its whole record, keep the id and add the unit.
 

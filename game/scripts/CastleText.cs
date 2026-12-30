@@ -1,5 +1,6 @@
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 
 namespace Covenant.Game;
 
@@ -18,6 +19,35 @@ internal static class CastleText
         return wishes.Count == 0 ? "Its lord lives in peace and asks for nothing."
             : $"Its lord lives in peace, and joins you with the whole castle once the land around it is safe. {Done(wishes)}\n{Left(campaign, wishes)}";
     }
+
+    /// <summary>
+    /// What it takes to attack a castle that others hold, or how far a siege has come. Also for the owner of one that somebody besieges. Empty for all
+    /// other places.
+    /// </summary>
+    public static string Siege(PlayerView campaign, Site site)
+    {
+        if (campaign.Content.Rules.Sieges is not { } rules)
+        {
+            return string.Empty;
+        }
+
+        if (site.Siege is not { } siege)
+        {
+            return campaign.IsShutTo(campaign.Viewer, site)
+                ? $"Its gate is shut. Nobody can attack it without siege equipment, which takes an army beside it {EffectText.Gold(rules.Price)} gold and {ConstructionText.Turns(rules.Turns)}." : string.Empty;
+        }
+
+        int left = Math.Max(0, siege.Ready - campaign.State.Turn);
+        return siege.Player != campaign.Viewer
+            ? $"{campaign.State.Players[siege.Player].Faction.Name} besieges it, and can attack {(left == 0 ? "now" : $"in {ConstructionText.Turns(left)}")}. Nobody comes back to it meanwhile."
+            : left == 0 ? "You besiege it, and the siege equipment is ready. An army of yours beside it can attack."
+            : $"You besiege it. The siege equipment is ready in {ConstructionText.Turns(left)}, as long as an army of yours stays beside it.";
+    }
+
+    /// <summary>The same in few words, for the note at the mouse. Empty where there is nothing to say.</summary>
+    public static string SiegeInShort(PlayerView campaign, GridPoint tile) => !campaign.IsShutTo(campaign.Viewer, tile) ? string.Empty
+        : campaign.SiteAt(tile)!.Siege is { } siege && siege.Player == campaign.Viewer ? $"Siege equipment in {ConstructionText.Turns(Math.Max(0, siege.Ready - campaign.State.Turn))}"
+        : "Has to be besieged";
 
     /// <summary>For the note at the mouse.</summary>
     public static string Brief(PlayerView campaign, Site site) => Done(campaign.WishesOf(site, campaign.Viewer));

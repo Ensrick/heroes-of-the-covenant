@@ -645,6 +645,7 @@ The numbers and the types are `captives` in `content/base/rules.json`.
 - Marauders send parties from their castles to raid hamlets and villages. They usually pillage them, and may raze them when
   little is left to take.
 - Whoever takes a place chooses to keep, pillage or raze it.
+- A castle is hard to take. That needs a siege, with siege equipment.
 
 **Provisional**
 
@@ -679,15 +680,20 @@ The numbers and the types are `captives` in `content/base/rules.json`.
   same as what raiders do, and brings the same gold. A castle brings 300 gold, its `plunder`. The place still belongs to
   whoever has done it. Until it is repaired, nobody comes to defend it. So pillaging costs more than it brings, unless the
   place would be lost again soon. Computers keep what they conquer, and nobody touches a temple.
-- The numbers are `raids` in `content/base/rules.json`.
+- Nobody can attack a castle that somebody defends without siege equipment, neither one of marauders nor one of a player.
+  An army that goes there stops beside it. For 400 gold it can have the equipment built, which takes three turns. It lasts
+  as long as any army of the same player stays beside the castle, and is lost with the last one. Only one player at a time
+  can besiege a castle.
+- While somebody besieges a castle, nobody who has fallen comes back to it, and no raiders set out from it. Its riders can
+  still ride against the besiegers.
+- Creatures never build anything, so they cannot attack a castle. Where nobody defends one, anybody can walk in.
+- The numbers are `raids` and `sieges` in `content/base/rules.json`.
 
-**Decided, not built yet**, in this order:
+**Decided, not built yet**: castles can be improved with time, and lords give random rewards for what one does for them.
 
-1. A castle of marauders has to be besieged, with siege equipment. Until then its many defenders make it hard to take.
-2. Castles can be improved with time, and lords give random rewards for what one does for them.
-
-Open: whether the number of castles of marauders is for the whole world, as now, or for each player, and what else it means
-to hold a castle.
+Open: which siege equipment there is, who builds it and what it does in the battle, because so far it only opens the way
+to one. Whether the number of castles of marauders is for the whole world, as now, or for each player, and what else it
+means to hold a castle.
 
 ## Artifacts
 

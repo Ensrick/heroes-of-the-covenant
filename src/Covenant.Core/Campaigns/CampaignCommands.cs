@@ -11,6 +11,12 @@ public abstract record CampaignCommand;
 public sealed record SackPlace(string Site, bool IsRazed) : CampaignCommand;
 
 /// <summary>
+/// An army beside a castle that somebody defends pays for siege equipment. It is ready some turns later, if any army of the player is still beside the
+/// castle by then. Before that, nobody can attack the castle. See <see cref="CampaignView.CanBesiege"/>.
+/// </summary>
+public sealed record Besiege(int Army, string Castle) : CampaignCommand;
+
+/// <summary>
 /// Walks towards a tile, as far as this turn's movement allows. Entering an enemy tile starts a battle. The army stops on
 /// the way when it sees something that its player did not know: an army of others, or stronger guards at its goal.
 /// </summary>
@@ -418,6 +424,13 @@ public sealed record PlaceRaided(string Site, int Victim, int Gold, bool IsRazed
 /// <param name="Turns">For how many turns the place brings nothing now.</param>
 public sealed record PlaceSacked(string Site, int Player, int Gold, bool IsRazed, int Turns) : CampaignEvent;
 
+/// <summary>A player has begun to besiege a castle.</summary>
+/// <param name="Ready">See <see cref="Siege.Ready"/>.</param>
+public sealed record SiegeBegan(string Site, int Player, int Ready) : CampaignEvent;
+
+/// <summary>No army of whoever besieged a castle is beside it any more, so the siege equipment is lost.</summary>
+public sealed record SiegeEnded(string Site, int Player) : CampaignEvent;
+
 /// <summary>New creatures have moved into a lair that had been cleared.</summary>
 /// <param name="From">Whoever had cleared it, or <see cref="Player.Nobody"/>.</param>
 public sealed record LairFilled(string Site, int From) : CampaignEvent;
@@ -479,4 +492,9 @@ public sealed record CommandResult(string? Refusal, IReadOnlyList<CampaignEvent>
 public readonly record struct Hunger(int Needed, int Missing);
 
 /// <param name="ReachableSteps">How many of the path's steps fit in this turn.</param>
-public sealed record TravelPlan(TravelPath Path, int ReachableSteps, bool EndsInBattle);
+/// <param name="EndsAtGate">Whether the last step leads into a castle that nobody can enter before they have siege equipment, so that the army stops beside it.</param>
+public sealed record TravelPlan(TravelPath Path, int ReachableSteps, bool EndsInBattle, bool EndsAtGate = false)
+{
+    /// <summary>How many steps the army goes in all.</summary>
+    public int Steps => Path.Steps.Count - (EndsAtGate ? 1 : 0);
+}

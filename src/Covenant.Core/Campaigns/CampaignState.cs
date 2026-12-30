@@ -324,6 +324,13 @@ public sealed class CampaignState
             hash.Add(site.Ruins);
         }
 
+        if (site.Siege is { } siege)
+        {
+            hash.Add(nameof(site.Siege));
+            hash.Add(siege.Player);
+            hash.Add(siege.Ready);
+        }
+
         // Only where somebody has done so, so that all others have the same state as before anybody could.
         if (site.Vision is { } vision)
         {
@@ -838,6 +845,9 @@ public sealed class Site
     /// <summary>The turn in which its owner has conquered it, as long as they can still pillage or raze it. Null once that turn is over.</summary>
     public int? TakenOn { get; set; }
 
+    /// <summary>Who besieges this castle right now, or null. Everybody can see that.</summary>
+    public Siege? Siege { get; set; }
+
     /// <summary>Where its owner has last looked through magic, see <see cref="Campaigns.Scry"/>. Null if they never did. Nobody else knows of it.</summary>
     public Vision? Vision { get; set; }
 
@@ -875,12 +885,17 @@ public sealed class Site
         Rests = Rests,
         Ruins = Ruins,
         TakenOn = TakenOn,
+        Siege = Siege,
         Guards = [.. Guards.Select(squad => squad.AsSeen())],
         Home = [.. Home.Select(squad => squad.AsSeen())],
         Riders = [.. Riders.Select(squad => squad.AsSeen())],
         Folk = Folk,
     };
 }
+
+/// <summary>A player has siege equipment before a castle, or has it built. It lasts as long as an army of theirs stays beside the castle.</summary>
+/// <param name="Ready">The turn from which on they can attack.</param>
+public sealed record Siege(int Player, int Ready);
 
 /// <summary>A look at a spot through magic. What the player has seen there they remember like everything else.</summary>
 /// <param name="Turn">It lasts until the turn of the player ends.</param>

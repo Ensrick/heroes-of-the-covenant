@@ -93,6 +93,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             {
                 MoveArmy move => Move(move),
                 RideOut order => Send(order),
+                Besiege order => Begin(order),
                 SackPlace order => Sack(order),
                 ArrangeArmy order => Arrange(order),
                 RecruitSquad order => Recruit(order),
@@ -132,6 +133,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             WelcomeCastles();
             ComeHome();
+            LiftSieges();
             LookAround();
             FollowPlan();
             KeepChronicles();
@@ -268,6 +270,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.no-path";
         }
 
+        if (plan is { EndsAtGate: true, Steps: 0 })
+        {
+            return "refusal.siege";
+        }
+
         if (plan.ReachableSteps == 0)
         {
             return "refusal.no-movement";
@@ -299,7 +306,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (PathStep step in plan.Path.Steps.Take(plan.ReachableSteps))
         {
             // Whoever did not know of the castle looks for another way as soon as they see it.
-            if (SiteAt(step.Point) is { } inTheWay && IsAtPeace(inTheWay))
+            if (SiteAt(step.Point) is { } inTheWay && (IsAtPeace(inTheWay) || IsShutTo(army.Owner, inTheWay)))
             {
                 return false;
             }
@@ -451,6 +458,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         site.Settled = 0;
         site.KeepsEveryone = false;
         site.TakenOn = null;
+        site.Siege = null;
         site.Vision = null;
         site.Work.Clear();
         PassOnWorks(site);

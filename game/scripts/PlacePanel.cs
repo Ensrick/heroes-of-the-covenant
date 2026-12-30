@@ -137,6 +137,11 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add(lord);
         }
 
+        if (CastleText.Siege(campaign, site) is { Length: > 0 } siege)
+        {
+            lines.Add(siege);
+        }
+
         if (CastleText.Riders(campaign, site) is { Length: > 0 } riders)
         {
             lines.Add(riders);
