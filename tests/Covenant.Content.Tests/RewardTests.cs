@@ -1,3 +1,4 @@
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
@@ -35,6 +36,21 @@ public class RewardTests
         // They only thank somebody once for it.
         Assert.Empty(campaign.RewardsFor(0));
         Assert.DoesNotContain(campaign.Execute(new MoveArmy(ArmyOf(campaign).Id, new GridPoint(10, 6))).Events, happened => happened is LordRewarded);
+    }
+
+    /// <summary>An army that waits beside the castle is thanked as soon as another one has won, also when the player has led that battle.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void It_does_not_matter_who_leads_the_battle(bool isLed)
+    {
+        Campaign campaign = Start(With(setOdds: 0));
+        campaign.State.Armies.Add(new Army
+        {
+            Id = campaign.State.TakeId(), Owner = 0, Position = new GridPoint(10, 5), Squads = [Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)],
+        });
+        Assert.Single(Clear(campaign, isLed).Events.OfType<LordRewarded>());
+        Assert.Empty(campaign.RewardsFor(0));
     }
 
     [Fact]
@@ -167,17 +183,24 @@ public class RewardTests
     private static Campaign Start(GameContent content) => Land.StartCampaign(content, 1, humanStart: null);
 
     /// <summary>A strong army beats whoever lives in the lair.</summary>
-    private static CommandResult Clear(Campaign campaign)
+    private static CommandResult Clear(Campaign campaign, bool isLed = false)
     {
         Army army = ArmyOf(campaign);
         army.Squads.AddRange(Enumerable.Range(0, 5).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 9)));
         army.Position = new GridPoint(15, 4);
         army.Squads.ForEach(squad => squad.Movement = campaign.FullMovement(army.Squads));
         Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(14, 4))).IsDone);
-        CommandResult fought = campaign.Execute(new FightAutomatically());
+        CommandResult fought = isLed ? Lead(campaign) : campaign.Execute(new FightAutomatically());
         Assert.True(fought.IsDone);
         Assert.Empty(Find(campaign, Lair).Guards);
         return fought;
+    }
+
+    private static CommandResult Lead(Campaign campaign)
+    {
+        Battle battle = campaign.CreatePendingBattle();
+        BattleAi.PlayOut(battle);
+        return campaign.FinishPendingBattle(battle);
     }
 
     private static CommandResult Visit(Campaign campaign)

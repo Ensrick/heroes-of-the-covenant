@@ -131,16 +131,22 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         };
         if (refusal is null)
         {
-            WelcomeCastles();
-            ThankArmies();
-            ComeHome();
-            LiftSieges();
-            LookAround();
-            FollowPlan();
-            KeepChronicles();
+            SeeWhatFollows();
         }
 
         return new CommandResult(refusal, [.. _events]);
+    }
+
+    /// <summary>What happens by itself after everything that somebody has done, and after every battle, whoever led it.</summary>
+    private void SeeWhatFollows()
+    {
+        WelcomeCastles();
+        ThankArmies();
+        ComeHome();
+        LiftSieges();
+        LookAround();
+        FollowPlan();
+        KeepChronicles();
     }
 
     /// <summary>Sets up the battle that is waiting. The same campaign always produces the same battlefield and dice.</summary>
@@ -161,11 +167,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         _events.Clear();
         Finish(battle, State.Pending);
-        WelcomeCastles();
-        ComeHome();
-        LookAround();
-        FollowPlan();
-        KeepChronicles();
+        SeeWhatFollows();
         return new CommandResult(null, [.. _events]);
     }
 
