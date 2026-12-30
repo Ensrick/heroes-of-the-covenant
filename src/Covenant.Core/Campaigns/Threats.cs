@@ -13,11 +13,11 @@ internal sealed class Threats
     public Threats(CampaignView campaign, int player)
     {
         _campaign = campaign;
-        Places = [.. campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).IsSettled).Select(site => site.Position)];
+        Places = [.. campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).IsStronghold).Select(site => site.Position)];
         _enemies = [.. campaign.State.Armies.Where(army => army.Owner != player).Concat(campaign.OutOfSight).Select(army => new Enemy(campaign, army))];
     }
 
-    /// <summary>All settlements and temples of the player. A hamlet is not worth an army that waits there.</summary>
+    /// <summary>All settlements, temples and castles of the player. A hamlet is not worth an army that waits there.</summary>
     public IReadOnlyList<GridPoint> Places { get; }
 
     /// <summary>Whether someone could attack an army here who is too strong for all that would defend the tile with it.</summary>

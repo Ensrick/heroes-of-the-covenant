@@ -15,6 +15,11 @@ public enum PlaceKind
     Village,
     Temple,
     Town,
+
+    /// <summary>
+    /// The seat of a lord out in the country, who looks after the land around it. Nobody farms, trades or settles there. See <see cref="PlaceDef.Land"/>.
+    /// </summary>
+    Castle,
 }
 
 /// <summary>
@@ -75,6 +80,7 @@ public sealed record GrowthDef(string Into, int Followers, int Price, int Turns)
 /// How far across and down from here lies the tile at which roads reach the place in random worlds. They go on straight from there, and keep off all
 /// other tiles that are as close. Only for the places where players start, because no other is joined by road. Null lets them come from anywhere.
 /// </param>
+/// <param name="Land">How far the land of a castle reaches, in movement points as the crow flies. It ends halfway to the next castle. 0 for all other places.</param>
 /// <param name="BringsBack">The same as <see cref="BuildingDef.BringsBack"/> for the place itself, without any building.</param>
 public sealed record PlaceDef(
     string Id,
@@ -108,7 +114,8 @@ public sealed record PlaceDef(
     IReadOnlyList<string>? Home = null,
     bool BringsBack = false,
     IReadOnlyList<IReadOnlyList<int>>? Ground = null,
-    IReadOnlyList<int>? Gate = null)
+    IReadOnlyList<int>? Gate = null,
+    int Land = 0)
 {
     public const int HighestTier = 4;
 
@@ -132,6 +139,7 @@ public sealed record PlaceDef(
         PlaceKind.Village => PlaceShape.Village,
         PlaceKind.Temple => PlaceShape.Temple,
         PlaceKind.Hamlet => PlaceShape.Fields,
+        PlaceKind.Castle => PlaceShape.Castle,
         _ => PlaceShape.Cave,
     };
 
@@ -141,8 +149,11 @@ public sealed record PlaceDef(
     /// <summary>Whether a building could ever stand here. Villages only have those that give work.</summary>
     public bool HasRoomFor(BuildingDef building) => building.Tier <= Ceiling && (HasGuilds || building.Pays);
 
-    /// <summary>Whether people live here who belong to somebody: a town, a village or a temple, but neither a lair nor a hamlet.</summary>
-    public bool IsSettled => Kind is not (PlaceKind.Lair or PlaceKind.Hamlet);
+    /// <summary>Whether people live here who belong to somebody: a town, a village or a temple, but neither a lair, a hamlet nor a castle.</summary>
+    public bool IsSettled => Kind is PlaceKind.Village or PlaceKind.Temple or PlaceKind.Town;
+
+    /// <summary>Whether an army of its owner can fall back on it, and rivals come with enough to take it: a place where people live, or a castle.</summary>
+    public bool IsStronghold => IsSettled || Kind == PlaceKind.Castle;
 
     /// <summary>Whether bands can set out from a lair. Where there is only room for one squad, that one stays at home.</summary>
     public bool SendsBands => Most is not 1;

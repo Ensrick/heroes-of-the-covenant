@@ -119,6 +119,7 @@ public sealed class CampaignState
             }
 
             hash.Add(player.WatchUntil);
+            player.Cleared.ForEach(hash.Add);
             foreach (NewSet set in player.NewSets)
             {
                 hash.Add(set.Squad);
@@ -362,6 +363,12 @@ public sealed class Player
     public bool HasLostLord { get; set; }
 
     public required Knowledge Knowledge { get; init; }
+
+    /// <summary>
+    /// Ids of the lairs where the player has beaten somebody, or stood while they were empty. It stays so when others move in, because the lord of
+    /// a castle does not ask for the same thing twice, see <see cref="CampaignView.WishesOf"/>.
+    /// </summary>
+    public List<string> Cleared { get; init; } = [];
 
     /// <summary>What the places of the player pay, in basis points. Only <see cref="DifficultyDef"/> changes it, and only for computer players.</summary>
     public required int Income { get; set; }
@@ -700,6 +707,9 @@ public sealed class Site
 
     public int Owner { get; set; } = Player.Nobody;
 
+    /// <summary>Id of the castle whose land it lies in. Null where no castle is close, for castles themselves, and in games from before there were any.</summary>
+    public string? Castle { get; set; }
+
     /// <summary>Gold found by whoever first takes the site.</summary>
     public int Loot { get; set; }
 
@@ -791,6 +801,7 @@ public sealed class Site
         Houses = Houses,
         BuiltBy = BuiltBy,
         Owner = Owner,
+        Castle = Castle,
         EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
         Buildings = [.. Buildings],
         WatchUntil = WatchUntil,

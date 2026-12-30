@@ -21,11 +21,11 @@ public class PopulationCenterTests
 
     private static MapFile[] Worlds => AllWorlds.Value;
 
-    /// <summary>The kinds of places where people live, and no others. A creature or an outsider is nobody who lives there.</summary>
+    /// <summary>The kinds of places where people live, and castles, but no others. A creature or an outsider is nobody who lives there.</summary>
     [Fact]
-    public void People_defend_every_village_and_every_town_and_nothing_else()
+    public void People_defend_every_village_every_town_and_every_castle_and_nothing_else()
     {
-        Assert.All(Content.Places.Values, place => Assert.Equal(place.Kind is PlaceKind.Village or PlaceKind.Town, place.Home is { Count: > 0 }));
+        Assert.All(Content.Places.Values, place => Assert.Equal(place.Kind is PlaceKind.Village or PlaceKind.Town or PlaceKind.Castle, place.Home is { Count: > 0 }));
         foreach (MapFile world in Worlds)
         {
             Campaign campaign = world.StartCampaign(Content, seed: 1, humanStart: 0);

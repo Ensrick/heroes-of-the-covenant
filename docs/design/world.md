@@ -626,6 +626,47 @@ says who can join and whether a place may hint at it:
 
 The numbers and the types are `captives` in `content/base/rules.json`.
 
+## Castles
+
+**Decided**
+
+- Castles stand out in the country, apart from towns and villages. They are the seats of lords, and protect the land around
+  them. Nobody farms or trades there.
+- Two to four of them are in the vicinity of every capital, depending on the size of the world. Lords live there in peace,
+  and nobody can attack them. Eight to sixteen others lie farther out, and hostile creatures hold them.
+- A lord at peace joins a player by themselves once the land around is safe: all lairs there cleared, and all hamlets and
+  villages there in the hands of that player.
+- When somebody frees a castle, its lord takes up their duties again.
+- Whoever holds a castle keeps hold of the land around it.
+
+**Provisional**
+
+- The land of a castle is everything up to 15 tiles away as the crow flies. It ends halfway to the next castle.
+- Nobody can enter a castle at peace, so armies go around it. Whoever sees one hears from its lord of every place in its
+  land. The panel of the castle and the list of what to do say what is left.
+- Towns and temples in that land do not count. A lair counts once somebody has beaten those who live there, also when
+  others move in later. Nobody has to do anything about a lair where nobody lives.
+- The lord comes with everybody who defends the castle. If a player who holds a castle is out of the game, its lord lives in
+  peace again.
+- Every castle has a [home defence](settlements.md#home-defence) of twelve squads, for free. It has no room for followers,
+  recruits or buildings, but armies heal there.
+- Castles of marauders are far from every start and hold ten to twelve squads, with levels that grow with the distance like
+  those of [lairs](#lairs-and-roaming-creatures).
+- Computer players do the same for the lords as you, and leave castles at peace alone.
+
+**Decided, not built yet**, in this order:
+
+1. Troops ride out of the castles of a player by themselves when they see an enemy in their land, to stop the attack or to
+   win back what was lost. The garrison stays.
+2. Marauders send parties from their castles to raid hamlets and villages. They usually pillage them, and may raze them when
+   little is left to take.
+3. Whoever takes a place chooses to keep, pillage or raze it.
+4. A castle of marauders has to be besieged, with siege equipment. Until then its many defenders make it hard to take.
+5. Castles can be improved with time, and lords give random rewards for what one does for them.
+
+Open: whether the number of castles of marauders is for the whole world, as now, or for each player, and what else it means
+to hold a castle.
+
 ## Artifacts
 
 All of this is **provisional**, and the names are working titles.
@@ -834,7 +875,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Decided.** There is no limit to the size of a world or the number of players without a good reason. What the game can
   do is measured before anybody promises it.
 - **Provisional.** In a random world you can fight one, two, three, five or seven rivals. It grows with their number, so
-  everyone has as much land as in a duel, which takes 128 tiles in both directions. Who you did not choose yourself joins
+  everyone has as much land as in a duel, which takes 192 tiles in both directions. Who you did not choose yourself joins
   by chance: first the ready-made factions, then others, each of another faith.
 - **Provisional.** Every random world has one of six kinds of land: mixed land, open plains, deep woods, highlands, coasts
   or wetlands. You choose it, or leave it to luck. It says how much of the world is sea, hills, mountains, forest and
@@ -854,6 +895,10 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** Each start also gets up to five [hamlets](economy.md#hamlets), the same for everybody, on land that
   suits them. Where none of them is close, as in some deep woods, each start has a third weak lair instead, so that a
   first army always finds [three weak places](balance.md#first-fights).
+- **Provisional.** Where every start has at least 16,000 tiles, as in all worlds of the usual sizes, there are
+  [castles](#castles), and each start gets one more village and up to three more hamlets. The two castles at peace of a duel
+  lie one to three days' march from the capital, three of them in worlds from 224 tiles on, and four from 320 on. Of the
+  castles of marauders there are 8 in a duel and 12 to 16 in larger worlds. All starts get the same.
 - **Provisional.** The rest of the land gets more lairs in the same way, until there is one for every 480 tiles of land.
   Every second one of these is empty at first.
 - **Provisional.** Lairs lie on land that suits their creatures if there is some, like trolls in the hills.

@@ -15,6 +15,9 @@ internal static class ContentChecks
     /// <summary>No traveller stays anywhere for more turns by themselves, and no building keeps them for more on top.</summary>
     private const int MostStay = 100;
 
+    /// <summary>The land of a castle reaches no farther than this.</summary>
+    private const int MostLand = 40 * Torus.StraightStep;
+
     /// <summary>Events reach no farther than this, in tiles. That is half of the largest map, so all of it.</summary>
     private const int MostTiles = MapFile.LargestSize / 2;
 
@@ -548,6 +551,9 @@ internal static class ContentChecks
 
     private static IEnumerable<string> CheckPlace(PlaceDef place, GameContent content) =>
     [
+        .. InRange(place.Id, "land", place.Land, place.Kind == PlaceKind.Castle ? Torus.StraightStep : 0, place.Kind == PlaceKind.Castle ? MostLand : 0),
+        .. place is not { Kind: PlaceKind.Castle } || place is { Ceiling: 0, Recruits: 0, Followers: 0, Income: 0, Home.Count: > 0 } && place.Yields == default ? (string[])[]
+            : [$"{place.Id}: nobody builds, farms, trades or settles in a castle, so it cannot have 'ceiling', 'recruits', 'followers', 'income' or 'yields', and people have to live there who are its 'home' defence."],
         .. InRange(place.Id, "tier", place.Tier, 1, PlaceDef.HighestTier),
         .. InRange(place.Id, "slots", place.Slots, PlaceDef.FewestSlots, PlaceDef.MostSlots),
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
@@ -555,7 +561,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "home defence and room, with all buildings,", (place.Home?.Count ?? 0) + LargestRoom(place, content), 0, MapFile.MostGuards),
         .. (place.Home ?? []).Distinct().Where(unit => !content.Units.TryGetValue(unit, out UnitDef? type) || !type.Conventional)
             .Select(unit => $"{place.Id}: '{unit}' cannot defend its home, because not every people has it."),
-        .. place.Home is null || place.Kind is PlaceKind.Village or PlaceKind.Town ? (string[])[] : [$"{place.Id}: only in villages and towns do people live who could be its 'home' defence."],
+        .. place.Home is null || place.Kind is PlaceKind.Village or PlaceKind.Town or PlaceKind.Castle ? (string[])[] : [$"{place.Id}: only in villages, towns and castles do people live who could be its 'home' defence."],
         .. InRange(place.Id, "garrison", place.Garrison.Count, 0, place.Room),
         .. InRange(place.Id, "workplaces", place.Workplaces, 0, 1000),
         .. place.Workplaces > 0 || place.Ceiling == 0 ? (string[])[] : [$"{place.Id}: something can be built here, so followers need 'workplaces'."],

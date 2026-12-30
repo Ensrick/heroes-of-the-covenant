@@ -65,7 +65,7 @@ public partial class Main
     {
         PlayerView view = _session.View;
         GridPoint home = Selected?.Position ?? _session.HumanStart;
-        Site[] others = [.. view.State.Sites.Where(site => site.Owner != _session.HumanPlayer).OrderBy(site => view.Map.Grid.Distance(home, site.Position))];
+        Site[] others = [.. view.State.Sites.Where(site => site.Owner != _session.HumanPlayer).Where(site => !view.IsAtPeace(site)).OrderBy(site => view.Map.Grid.Distance(home, site.Position))];
         Site? capital = NextToTake(others);
         HashSet<string> named = capital is null ? [] : [capital.Id];
         if (HowToGoOnWinning(capital, others) is { } victory)
@@ -129,10 +129,38 @@ public partial class Main
             }
         }
 
+        if (CastleToWin(home) is { } castle)
+        {
+            yield return castle;
+        }
+
         foreach (Site site in prey.Where(site => !named.Contains(site.Id)).Take(MostPrey))
         {
             yield return new TurnRow(TurnRowKind.Goal, $"Easy to take: {site.Name}", ExpectedAt(site), () => ShowPlace(site));
         }
+    }
+
+    /// <summary>The castle at peace whose lord wants the least more, and among those the closest. A click shows the closest place where there is something to do.</summary>
+    private TurnRow? CastleToWin(GridPoint home)
+    {
+        PlayerView view = _session.View;
+        (Site Castle, IReadOnlyList<Wish> Wishes)[] castles =
+        [
+            .. view.State.Sites.Where(view.IsAtPeace).Select(castle => (Castle: castle, Wishes: view.WishesOf(castle, _session.HumanPlayer)))
+                .Where(castle => castle.Wishes.Any(wish => !wish.IsDone))
+                .OrderBy(castle => castle.Wishes.Count(wish => !wish.IsDone)).ThenBy(castle => view.Map.Grid.Distance(home, castle.Castle.Position)),
+        ];
+        if (castles.Length == 0)
+        {
+            return null;
+        }
+
+        (Site castle, IReadOnlyList<Wish> wishes) = castles[0];
+        Site next = wishes.Where(wish => !wish.IsDone).MinBy(wish => view.Map.Grid.Distance(home, wish.Place.Position))!.Place;
+        return new TurnRow(
+            TurnRowKind.Goal, $"Win a lord over: {castle.Name}",
+            $"The lord of this castle joins you once the land around it is safe. {CastleText.Done(wishes)}\n{CastleText.Left(view, wishes)}\nA click shows the closest place where there is something to do.",
+            () => ShowPlace(next));
     }
 
     /// <summary>A place that is worth taking later, when the army is a match for whoever holds it.</summary>

@@ -132,10 +132,15 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add(HamletText.Describe(campaign, site));
         }
 
+        if (CastleText.About(campaign, site) is { Length: > 0 } lord)
+        {
+            lines.Add(lord);
+        }
+
         AddNews(campaign, site, isOurs, isCrowded, lines);
 
         // The explanation of the strength says it as well.
-        if (!isOurs && !(isCrowded && hasDeeds))
+        if (!isOurs && !(isCrowded && hasDeeds) && !campaign.IsAtPeace(site))
         {
             lines.Add(SlotText.About(place.Slots));
         }
@@ -250,7 +255,7 @@ internal sealed partial class PlacePanel : VBoxContainer
 
         lines.AddRange(DeedText.AboutPlace(campaign, site, isOld));
 
-        if (!isOurs && GuardText.Warning(campaign, site.Defenders(), site.Owner, site) is { Length: > 0 } warning)
+        if (!isOurs && !campaign.IsAtPeace(site) && GuardText.Warning(campaign, site.Defenders(), site.Owner, site) is { Length: > 0 } warning)
         {
             lines.Add(warning);
         }

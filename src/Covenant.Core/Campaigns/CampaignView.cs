@@ -383,6 +383,11 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         squads ??= army.Squads;
         GridPoint destination = Map.Grid.Wrap(to);
         HashSet<GridPoint> hostile = HostileTo(army.Owner);
+        if (SiteAt(destination) is { } castle && IsAtPeace(castle))
+        {
+            return null;
+        }
+
         bool endsInBattle = hostile.Contains(destination);
         if ((costs ?? new TravelField(Map, army.Position, hostile)).PathTo(destination) is not { } path)
         {
@@ -566,12 +571,16 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Where a beaten army flees to. Leaving a battle at once costs nothing, so nobody gets away twice between two turns of their own.</summary>
     private protected GridPoint? RefugeOf(Army army, Army winner) => army.HasFled ? null : FreeTileBeside(army.Position, winner.Position);
 
-    /// <summary>Every tile for which <see cref="IsHostile"/> holds. Much faster than asking for one tile after the other.</summary>
+    /// <summary>
+    /// Every tile for which <see cref="IsHostile"/> holds, and those that nobody can enter because a lord lives there in peace. Much faster than
+    /// asking for one tile after the other.
+    /// </summary>
     private protected HashSet<GridPoint> HostileTo(int owner)
     {
         HashSet<GridPoint> held = [.. State.Armies.Select(army => army.Position)];
         HashSet<GridPoint> hostile = [.. State.Sites.Where(site => site.IsDefended && site.Owner != owner && !held.Contains(site.Position)).Select(site => site.Position)];
         hostile.UnionWith(State.Armies.Where(army => army.Owner != owner).Select(army => army.Position));
+        hostile.UnionWith(TilesAtPeace);
         return hostile;
     }
 

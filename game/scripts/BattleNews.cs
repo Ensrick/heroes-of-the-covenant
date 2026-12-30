@@ -16,7 +16,11 @@ internal static class BattleNews
             PlaceDef place = session.View.PlaceOf(site);
 
             // Nobody owns a lair for long. Whoever walks through one that is empty has not won anything.
-            if (place.Kind != PlaceKind.Lair)
+            if (events.OfType<CastleJoined>().Any(joined => joined.Site == site.Id))
+            {
+                yield return $"The land around {site.Name} is safe. Its lord joins you with everybody who defends it.";
+            }
+            else if (place.Kind != PlaceKind.Lair)
             {
                 string brings = Brings(session.View, site);
                 yield return brings.Length > 0 ? $"{site.Name} is yours: {brings}."

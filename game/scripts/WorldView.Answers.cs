@@ -234,6 +234,7 @@ public partial class WorldView
         if (!IsHeldByOthers(tile))
         {
             return view.SiteAt(tile) is not { } site || site.Owner == view.Viewer ? null
+                : view.IsAtPeace(site) ? new MapNote("Its lord lives in peace", Colors.White, CastleText.Brief(view, site))
                 : seen.Length > 0 ? new MapNote("An army was here", Colors.White, $"{seen}\n{WhenSeen()}")
                 : new MapNote("Nobody guards it", Banner.ColorOf(Danger.Weaker), WhenSeen());
         }

@@ -261,6 +261,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await OpenAGameFromBefore();
         await WaitForNobody();
         await AttackThoseWhoDefendTheirHomes(string.Empty);
+        await WinALordOver(string.Empty);
         await AttackAndWin();
         await RecruitAndJoin();
         await BuildSeveralThings(string.Empty);
@@ -335,6 +336,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LearnInALibrary("large-");
         await FightInACrowd("large-");
         await DoDeeds("large-");
+        await WinALordOver("large-");
     }
 
     private async Task ChooseNothingYet()
