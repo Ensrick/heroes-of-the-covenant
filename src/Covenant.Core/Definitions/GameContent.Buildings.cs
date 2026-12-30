@@ -24,6 +24,18 @@ public sealed partial record GameContent
     private static readonly ConditionalWeakTable<GameContent, ConcurrentDictionary<string, string>> Beginnings = [];
     private static readonly ConditionalWeakTable<GameContent, ConcurrentDictionary<string, BuildingDef[]>> Needs = [];
 
+    /// <summary>All buildings of a branch in the order of their tiers, for the branches that somebody has asked about.</summary>
+    private static readonly ConditionalWeakTable<GameContent, ConcurrentDictionary<string, BuildingDef[]>> StepsOfBranches = [];
+
+    /// <summary>
+    /// What <see cref="NeededFor"/> has found: first for everything that stands in a town, and then for each building there. Towns stay the same
+    /// from one step of the computer to the next, and it asks for dozens of buildings in each of them.
+    /// </summary>
+    private static readonly ConditionalWeakTable<GameContent, ConcurrentDictionary<string, ConcurrentDictionary<string, BuildingDef[]>>> Found = [];
+
+    /// <summary>So many different towns it remembers, before it begins again.</summary>
+    private const int MostTowns = 500;
+
     /// <summary>
     /// A building and those that it extends, the first one first. All that begin with the same one are a branch. Other things can have
     /// to stand before it as well, see <see cref="NeededFor"/>.
@@ -69,6 +81,30 @@ public sealed partial record GameContent
     /// <returns>Nothing if it stands already.</returns>
     public IReadOnlyList<BuildingDef> NeededFor(BuildingDef building, IEnumerable<string> standing)
     {
+        // Somebody can ask what would be needed for a changed copy of a building.
+        string[] there = [.. standing.Order(StringComparer.Ordinal)];
+        if (!Buildings.TryGetValue(building.Id, out BuildingDef? known) || !ReferenceEquals(known, building))
+        {
+            return FindNeeded(building, there);
+        }
+
+        ConcurrentDictionary<string, ConcurrentDictionary<string, BuildingDef[]>> towns = Found.GetValue(this, _ => new(StringComparer.Ordinal));
+        string town = string.Join(' ', there);
+        if (!towns.TryGetValue(town, out ConcurrentDictionary<string, BuildingDef[]>? found))
+        {
+            if (towns.Count >= MostTowns)
+            {
+                towns.Clear();
+            }
+
+            found = towns.GetOrAdd(town, _ => new(StringComparer.Ordinal));
+        }
+
+        return found.GetOrAdd(building.Id, _ => [.. FindNeeded(building, there)]);
+    }
+
+    private List<BuildingDef> FindNeeded(BuildingDef building, IEnumerable<string> standing)
+    {
         HashSet<string> there = [.. standing];
         List<BuildingDef> needed = [];
         if (there.Contains(building.Id))
@@ -79,7 +115,7 @@ public sealed partial record GameContent
         // Where there is no choice comes first, because what has to be built anyway can be enough for the rest.
         while (LacksOf(building, there).MinBy(options => options.Count) is { } options)
         {
-            IReadOnlyList<BuildingDef> way = options.Select(option => NeededFor(option, there))
+            List<BuildingDef> way = options.Select(option => FindNeeded(option, there))
                 .OrderBy(steps => steps.Count).ThenBy(steps => steps.Sum(step => step.Price)).ThenBy(steps => steps[^1].Id, StringComparer.Ordinal).First();
             needed.AddRange(way);
             there.UnionWith(way.Select(step => step.Id));
@@ -195,8 +231,9 @@ public sealed partial record GameContent
     private IEnumerable<BuildingDef> StepsThatLead(string branch, int steps, IReadOnlyCollection<string> standing)
     {
         int there = StepsOf(branch, standing);
-        BuildingDef[] missing = [.. Buildings.Values.Where(building => !standing.Contains(building.Id) && BeginningOf(building.Id) == branch)
-            .OrderBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal)];
+        BuildingDef[] all = StepsOfBranches.GetValue(this, _ => new(StringComparer.Ordinal)).GetOrAdd(branch, id =>
+            [.. Buildings.Values.Where(building => BeginningOf(building.Id) == id).OrderBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal)]);
+        BuildingDef[] missing = Array.FindAll(all, building => !standing.Contains(building.Id));
         int[] reached = [.. missing.Select(building => there + WayTo(building).Count(step => !standing.Contains(step.Id)))];
         int fewest = reached.Where(count => count >= steps).DefaultIfEmpty().Min();
         return fewest == 0 ? missing : missing.Where((_, number) => reached[number] == fewest);

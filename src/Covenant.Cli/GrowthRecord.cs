@@ -4,6 +4,7 @@ using Covenant.Core.Definitions;
 namespace Covenant.Cli;
 
 /// <summary>What the realms of a game have at the beginning of some turns, and when they got their first village.</summary>
+/// <param name="campaign">As it begins. The record does not keep it, see <see cref="BuildRecord"/>.</param>
 internal sealed class GrowthRecord(Campaign campaign)
 {
     public static readonly int[] Turns = [5, 10, 20];
@@ -18,7 +19,7 @@ internal sealed class GrowthRecord(Campaign campaign)
     private sealed record Look(int Army, int Gold, int Income, int Followers, int Villages);
 
     /// <summary>Call it before every step of a game. It looks once at every turn that counts.</summary>
-    public void Watch()
+    public void Watch(Campaign campaign)
     {
         CampaignState state = campaign.State;
         int column = Array.IndexOf(Turns, state.Turn);

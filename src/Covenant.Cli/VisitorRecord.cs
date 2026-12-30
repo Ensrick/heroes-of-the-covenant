@@ -4,6 +4,7 @@ using Covenant.Core.World;
 namespace Covenant.Cli;
 
 /// <summary>What the visits of mercenaries and merchants bring to the first player of a game: whom they hire, and when they first know where their rival lives.</summary>
+/// <param name="campaign">As it begins. The record does not keep it, see <see cref="BuildRecord"/>.</param>
 internal sealed class VisitorRecord(Campaign campaign)
 {
     private static readonly int[] Turns = [10, 20, 60];
@@ -21,8 +22,9 @@ internal sealed class VisitorRecord(Campaign campaign)
     private int _tavern;
 
     /// <summary>Call it before every step of a game.</summary>
+    /// <param name="campaign">The one that this record is about.</param>
     /// <param name="memory">How many turns ago the last sight can be of which travellers still tell. Null for all of them.</param>
-    public void Watch(int? memory)
+    public void Watch(Campaign campaign, int? memory)
     {
         CampaignState state = campaign.State;
         foreach (Traveller traveller in memory is null ? [] : state.Travellers)
@@ -43,7 +45,7 @@ internal sealed class VisitorRecord(Campaign campaign)
         }
     }
 
-    public void Watch(IEnumerable<CampaignEvent> events)
+    public void Watch(Campaign campaign, IEnumerable<CampaignEvent> events)
     {
         foreach (CampaignEvent happened in events)
         {
@@ -52,7 +54,7 @@ internal sealed class VisitorRecord(Campaign campaign)
     }
 
     /// <summary>Call it when the first player has hired somebody.</summary>
-    public void Hire(int price) => _hired.Add((campaign.State.Turn, price));
+    public void Hire(int turn, int price) => _hired.Add((turn, price));
 
     public static string Sum(IReadOnlyCollection<VisitorRecord> games)
     {

@@ -578,7 +578,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             }
 
             gear.Watch(state, turn, mover, events);
-            buildings.Watch(turn, mover, events);
+            buildings.Watch(campaign, turn, mover, events);
             healers.Watch(state, events);
             foreach (BuildingFinished finished in events.OfType<BuildingFinished>().Where(finished => _content.Units.Values.Any(unit => unit.TakesFollower && unit.Building == finished.Building)))
             {

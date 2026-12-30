@@ -4,6 +4,7 @@ using Covenant.Core.Definitions;
 namespace Covenant.Cli;
 
 /// <summary>What players build in one campaign, when they first have something out of it, and how much gold they do not use.</summary>
+/// <param name="campaign">As it begins. The record does not keep it, because a report has the records of hundreds of games, and each of these is large.</param>
 internal sealed class BuildRecord(GameContent content, Campaign campaign)
 {
     /// <summary>On these turns it looks at the gold and the buildings of everybody.</summary>
@@ -79,9 +80,10 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
         public int? PaysBackIn => Gain <= 0 ? null : (Price + Gain - 1) / Gain;
     }
 
+    /// <param name="campaign">The one that this record is about.</param>
     /// <param name="turn">When these events happened.</param>
     /// <param name="mover">Who has just had their turn.</param>
-    public void Watch(int turn, int mover, IEnumerable<CampaignEvent> events)
+    public void Watch(Campaign campaign, int turn, int mover, IEnumerable<CampaignEvent> events)
     {
         foreach (CampaignEvent happened in events)
         {
@@ -138,7 +140,7 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
             Note(First.Spells, mover);
         }
 
-        WatchRawGoods(turn, mover, events);
+        WatchRawGoods(campaign, turn, mover, events);
         int gold = campaign.State.Players[mover].Gold;
         Unused[mover] = (Unused[mover].Gold + gold, Unused[mover].Turns + 1);
         int underWay = campaign.State.Sites.Where(site => site.Owner == mover).Sum(site => site.UnderWay.Count);
@@ -165,14 +167,14 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
     private static int SpellsTaughtBy(GameContent content, Campaign campaign, int player) => content.SpellsOf(campaign.State.Players[player].Faction.Faith)
         .Count(spell => spell.Building is not { } building || campaign.State.Sites.Exists(site => site.Owner == player && site.Buildings.Contains(building)));
 
-    private void WatchRawGoods(int turn, int player, IEnumerable<CampaignEvent> events)
+    private void WatchRawGoods(Campaign campaign, int turn, int player, IEnumerable<CampaignEvent> events)
     {
         foreach (BuildingBegan began in FirstBegunForRawGoods[player] is null ? events.OfType<BuildingBegan>().Where(began => began.Player == player && began.Building is not null) : [])
         {
             Site town = campaign.State.Sites.Single(site => site.Id == began.Site);
             BuildingDef building = content.Buildings[began.Building!];
             int place = town.UnderWay.FindIndex(work => work.Building == building.Id);
-            if (town.Owner == player && place >= 0 && WorksUpMore(town, building))
+            if (town.Owner == player && place >= 0 && WorksUpMore(campaign, town, building))
             {
                 // What it adds is what there would be without it, less what there is.
                 Construction work = town.UnderWay[place];
@@ -183,13 +185,13 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
         }
 
         FirstForRawGoods[player] ??= FirstBegunForRawGoods[player] ?? campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).Ceiling > 0)
-            .SelectMany(town => campaign.OffersAt(town).Where(building => WorksUpMore(town, building)), ValueOf).MinBy(offer => offer.PaysBackIn ?? int.MaxValue);
+            .SelectMany(town => campaign.OffersAt(town).Where(building => WorksUpMore(campaign, town, building)), ValueOf).MinBy(offer => offer.PaysBackIn ?? int.MaxValue);
 
         Investment ValueOf(Site town, BuildingDef building) => new(turn, building.Price, campaign.NetIncomeOnceBuilt(town, building) - campaign.NetIncomeOnceBuilt(player));
     }
 
     /// <summary>Whether raw goods come to a town out of which this building makes something that nothing else makes of them there, not even what is under way.</summary>
-    private bool WorksUpMore(Site town, BuildingDef building)
+    private static bool WorksUpMore(Campaign campaign, Site town, BuildingDef building)
     {
         BuildingDef[] others = [.. campaign.BuildingsAt(town).Concat(campaign.UnderWayAt(town)).Where(other => other != building)];
         Func<int, Goods, int>[] made = [.. Products.Where(product => Makes(building, product) && !Array.Exists(others, other => Makes(other, product)))];

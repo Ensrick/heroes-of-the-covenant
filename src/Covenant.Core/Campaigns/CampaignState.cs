@@ -157,17 +157,7 @@ public sealed class CampaignState
             hash.Add(artifact.Site ?? string.Empty);
         }
 
-        foreach (Journey journey in Journeys)
-        {
-            hash.Add(journey.Owner);
-            hash.Add(journey.Followers);
-            hash.Add(journey.From);
-            hash.Add(journey.To);
-            hash.Add(journey.Arrives);
-            hash.Add(journey.Guard ?? string.Empty);
-            hash.Add(journey.Settles ? 1 : 0);
-        }
-
+        Journeys.ForEach(journey => AddJourney(hash, journey));
         foreach (Traveller traveller in Travellers)
         {
             hash.Add((int)traveller.Kind);
@@ -199,6 +189,34 @@ public sealed class CampaignState
         Events.ForEach(planned => hash.Add(planned.Id));
 
         return hash.Value;
+    }
+
+    /// <summary>
+    /// The same for everything that decides what the places of a player make: all about each of them, who is on the way there, and what is
+    /// different for that player. What their armies need is not in it.
+    /// </summary>
+    internal ulong HashOfPlaces(int number)
+    {
+        StateHash hash = new();
+        Player player = Players[number];
+        AddFaction(hash, player.Faction);
+        hash.Add(player.Income);
+        hash.Add(player.DirectsFollowers ? 1 : 0);
+        hash.Add(player.TradeDeal > 0 ? 1 : 0);
+        Sites.Where(site => site.Owner == number).ToList().ForEach(site => AddSite(hash, site));
+        Journeys.Where(journey => journey.Owner == number).ToList().ForEach(journey => AddJourney(hash, journey));
+        return hash.Value;
+    }
+
+    private static void AddJourney(StateHash hash, Journey journey)
+    {
+        hash.Add(journey.Owner);
+        hash.Add(journey.Followers);
+        hash.Add(journey.From);
+        hash.Add(journey.To);
+        hash.Add(journey.Arrives);
+        hash.Add(journey.Guard ?? string.Empty);
+        hash.Add(journey.Settles ? 1 : 0);
     }
 
     private static void AddFaction(StateHash hash, FactionDef faction)

@@ -46,7 +46,20 @@ public partial class CampaignView
     /// </summary>
     private int NetIncomeOnceManned(int player, Site? town, BuildingDef? building)
     {
-        (TradeRules rules, Goods needs) = (TradeRulesOf(player), NeedsOf(player) + NeedsOfWorks(player) + (building?.Needs ?? default));
+        // Nobody can tell a changed copy of a building by its id.
+        (ulong places, Goods needs) = BasisOf(player);
+        return building is not null && !(Content.Buildings.TryGetValue(building.Id, out BuildingDef? known) && ReferenceEquals(known, building))
+            ? CountNetIncome(player, needs, town, building)
+            : Findings.IncomeFor(new IncomeQuestion(player, places, needs, town?.Id, building?.Id), () => CountNetIncome(player, needs, town, building));
+    }
+
+    /// <summary>All that <see cref="NetIncomeOnceBuilt(int)"/> of a player depends on: their places, see <see cref="CampaignState.HashOfPlaces"/>, and what everybody needs.</summary>
+    private protected virtual (ulong Places, Goods Needs) BasisOf(int player) => (State.HashOfPlaces(player), NeedsOf(player) + NeedsOfWorks(player));
+
+    /// <param name="needsBefore">What everybody needs without that building.</param>
+    private int CountNetIncome(int player, Goods needsBefore, Site? town, BuildingDef? building)
+    {
+        (TradeRules rules, Goods needs) = (TradeRulesOf(player), needsBefore + (building?.Needs ?? default));
         Realm atHome = RealmOf(player, rules, needs, town, building, sendTo: _ => null, isBuilt: true);
         int left = State.Sites.Where(site => site.Owner == player)
             .Sum(site => FreeToGoFrom(site, site.Followers + ArrivingAt(site) - atHome.Industries.Where(industry => industry.Site == site).Sum(industry => industry.Workers)));
