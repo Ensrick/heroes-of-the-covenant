@@ -60,6 +60,49 @@ public class MapGeneratorTests
             one.Value.Zip(other.Value).Any(pair => Math.Abs(pair.First - pair.Second) >= 5), $"{one.Key} looks like {other.Key}: {string.Join(", ", one.Value)}")));
     }
 
+    /// <summary>A river is water one tile wide. It costs more to cross than the land beside it, and no step leads through between two of its tiles.</summary>
+    [Fact]
+    public void Rivers_run_down_to_other_water_and_nobody_crosses_them_for_nothing()
+    {
+        Assert.True(Content.Terrains["base:shallows"].MoveCost > Content.Terrains["base:hills"].MoveCost);
+        Torus grid = new(Settings.Size, Settings.Size);
+        int[] rivers = [.. Enumerable.Range(0, 60).AsParallel().WithDegreeOfParallelism(4).Select(seed =>
+        {
+            MapFile map = MapGenerator.Generate(Content, Settings, (ulong)seed);
+            bool IsWater(GridPoint at) => map.Rows[at.Y][at.X] is '~' or 's';
+            HashSet<GridPoint> narrow = [.. Enumerable.Range(0, grid.Count).Select(grid.PointAt).Where(at => IsWater(at) && !IsInPond(at))];
+            int found = 0;
+            while (narrow.Count > 0)
+            {
+                // Along the edges only. A river that hangs together at a corner falls apart here.
+                Queue<GridPoint> open = new([narrow.First()]);
+                narrow.Remove(open.Peek());
+                int length = 0;
+                bool reachesOther = false;
+                for (; open.TryDequeue(out GridPoint at); length++)
+                {
+                    foreach (GridPoint next in Torus.Directions.Where(way => way.X == 0 || way.Y == 0).Select(way => grid.Offset(at, way)))
+                    {
+                        reachesOther |= IsWater(next) && IsInPond(next);
+                        if (narrow.Remove(next))
+                        {
+                            open.Enqueue(next);
+                        }
+                    }
+                }
+
+                found += length >= 10 && reachesOther ? 1 : 0;
+            }
+
+            return found;
+
+            // Four tiles of water in a square are more than a river.
+            bool IsInPond(GridPoint at) => new[] { (-1, -1), (0, -1), (-1, 0), (0, 0) }.Any(corner =>
+                new[] { (0, 0), (1, 0), (0, 1), (1, 1) }.All(part => IsWater(grid.Offset(at, new GridPoint(corner.Item1 + part.Item1, corner.Item2 + part.Item2)))));
+        })];
+        Assert.True(rivers.Count(count => count >= 2) >= 54, $"rivers in every world: {string.Join(' ', rivers)}");
+    }
+
     /// <summary>In some worlds two rivals are neighbours, and in others they need much longer to meet.</summary>
     [Fact]
     public void Two_players_do_not_always_begin_equally_far_apart()
@@ -91,7 +134,8 @@ public class MapGeneratorTests
     [Fact]
     public void Random_worlds_have_every_lair_and_other_guards_every_time()
     {
-        MapFile[] worlds = [.. Enumerable.Range(0, 30).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings with { Size = 128 }, (ulong)seed))];
+        // The rarest group holds a village in eight of 100 worlds, and only a third of the worlds have a mine. So it takes many of them.
+        MapFile[] worlds = [.. Enumerable.Range(0, 150).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings with { Size = 128 }, (ulong)seed))];
         Assert.Empty(LairChecks.OfWorlds(Content, worlds));
         Assert.All(Content.Places.Values.Where(place => place.OtherGuards is not null), place =>
         {
@@ -250,7 +294,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(1465767165513376858UL, hash.Value);
+        Assert.Equal(13365786733799886617UL, hash.Value);
     }
 
     [Fact]

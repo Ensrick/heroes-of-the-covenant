@@ -453,6 +453,8 @@ and maps carry their own format versions.
 - A pack can show a place with a picture on the world map, in the editor and behind the first menu. It can have moving
   parts, belong to one culture or to certain terrains, and grow with the buildings of the place. If it says how fine it
   is, everything on the map has the same scale. Without a picture the game draws the place as before.
+- Random worlds have rivers: water one tile wide that runs from the hills to the next lake or sea. Crossing one takes as
+  long as any other shallow water.
 - A pack can say how much ground belongs to a place. Random worlds keep it free, so that a farm has room to grow.
 - A pack can keep a culture for later with `"later": true`. Nobody can choose it and no rival has it, but games that
   already run with it go on. Maps and ready-made factions that name it begin with the first culture that is open.

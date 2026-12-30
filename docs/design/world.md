@@ -860,8 +860,15 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** Nothing stands in water that does not belong there, like a sunken crypt, and nothing right at a shore
   if there is other land for it as far away. Fishing huts need the shore, and no other hamlet ever lies there.
 - **Provisional.** Roads join all starts, so every world can be crossed on foot.
+- **Decided.** A river is water one tile wide, and it costs more movement to cross than the land beside it.
+  **Provisional.** Rivers cost as much as other shallow water, three times as much as grass, and a road goes through them
+  at a ford for the same. In random worlds they run from the hills along low ground to the next water, one for every 2,000
+  tiles at most, and never right beside a capital. Bridges, and pictures of their own, are open.
 
 `dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds, `mapcheck 100 8` a hundred
 worlds for eight players, and `mapcheck 100 2 base:coasts` a hundred with that kind of land.
+
+**Decided, not built yet**: land that is not native to an army costs it up to 50% more movement, and slows its squads in
+battle by up to 25%. Open: what makes land native to somebody, and what decides how much of that it is.
 
 **Wanted, not built yet** (decided): legendary creatures that can join an army.
