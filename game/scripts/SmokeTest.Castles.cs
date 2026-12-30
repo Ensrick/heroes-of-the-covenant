@@ -71,6 +71,7 @@ internal sealed partial class SmokeTest
         Check(main.PlacePanel.Cards.Count() == castle.Defenders().Count && castle.Home.Count > 0 && !main.PlacePanel.Words.Contains("lives in peace", StringComparison.Ordinal), $"the panel shows who defends it for the player, not \"{main.PlacePanel.Words}\"");
         await Photograph($"{pictures}castle-joined");
         await LetThemRide(session, castle, pictures);
+        await SufferARaid(session, castle, village, pictures);
     }
 
     /// <summary>
@@ -112,5 +113,40 @@ internal sealed partial class SmokeTest
         Check(main.World.Plan is null && main.Message.StartsWith("These riders protect the land", StringComparison.Ordinal), $"nobody can join them, not \"{main.Message}\"");
         await ClickOn(castle.Position);
         Check(main.PlacePanel.Words.Contains("of them are outside now", StringComparison.Ordinal), $"the panel says that they are outside, not \"{main.PlacePanel.Words}\"");
+    }
+
+    /// <summary>Marauders hold the castle now, and their raiders stand before a village. The player reads what they have done, and sees who carries the gold away.</summary>
+    private async Task SufferARaid(GameSession session, Site castle, Site village, string pictures)
+    {
+        Campaign campaign = session.Truth;
+        Army raiders = new()
+        {
+            Id = campaign.State.TakeId(), Owner = Player.Nobody, Castle = castle.Id, Position = StepsFrom(campaign, village.Position).First(),
+            Squads = [Squad.Fresh(session.Content, campaign.State.TakeId(), "base:goblin", level: 1)],
+        };
+        Arrange(session, () =>
+        {
+            campaign.State.Armies.RemoveAll(army => army.Castle == castle.Id);
+            castle.Home.Clear();
+            castle.Riders.Clear();
+            (castle.Owner, castle.RidersBack) = (Player.Nobody, null);
+            castle.Guards.Add(Squad.Fresh(session.Content, campaign.State.TakeId(), "base:goblin", level: 1));
+            village.Guards.Clear();
+            village.Home.Clear();
+            village.HomeBack = campaign.State.Turn + 50;
+            Army ours = campaign.State.Armies.Single(army => army.Owner == session.HumanPlayer);
+            ours.Position = campaign.Map.Grid.Offset(session.HumanPlaces.First(site => campaign.PlaceOf(site).Kind == PlaceKind.Town).Position, new GridPoint(0, 2));
+            campaign.State.Armies.Add(raiders);
+        });
+        await EndTurn();
+        string news = $"Pillaged: {village.Name}";
+        Check(RowOf(news) is { } row && row.Hint.Contains("Raiders have pillaged", StringComparison.Ordinal), $"the list says who was here: {RowsInTheList()}");
+        Check(village.Owner == session.HumanPlayer && campaign.FindArmy(raiders.Id) is { Booty: > 0 }, "the village is still the player's, and the raiders have taken gold");
+        await ClickOn(village.Position);
+        Check(main.PlacePanel.Words.Contains("Damaged: it makes nothing but food", StringComparison.Ordinal), $"the panel of the village says what is left, not \"{main.PlacePanel.Words}\"");
+        await Photograph($"{pictures}village-pillaged");
+        await ClickOnArmy(raiders.Position);
+        Check(main.Message.Contains($"They carry {EffectText.Gold(raiders.Booty)} gold away.", StringComparison.Ordinal), $"a click on the raiders says what they carry, not \"{main.Message}\"");
+        await Photograph($"{pictures}raiders");
     }
 }
