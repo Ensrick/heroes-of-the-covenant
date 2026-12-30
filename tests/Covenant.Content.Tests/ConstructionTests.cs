@@ -471,6 +471,38 @@ public sealed class ConstructionTests : IDisposable
         Assert.Equal(isFull, capital.UnderWay.Exists(work => work.Building == Quarters));
     }
 
+    /// <summary>A campaign remembers what buildings would earn. Whatever happens in it, that has to be what the same campaign says when it has just been loaded.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void What_buildings_would_earn_never_comes_from_the_past(int seed)
+    {
+        IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [FactionWish.Any, FactionWish.Any], [], (ulong)seed);
+        MapFile map = MapGenerator.Generate(Content, new MapSettings(MapSettings.SizeFor(2), factions), (ulong)seed);
+        Campaign campaign = map.StartCampaign(Content, (ulong)seed, humanStart: 0);
+        BuildingDef[] buildings = [.. Content.Buildings.Values.Where(building => building.Pays || building.Needs != default)];
+        for (int order = 0; campaign.State.Turn <= 16; order++)
+        {
+            CampaignAi.Step(campaign);
+            if (order % 25 > 0)
+            {
+                continue;
+            }
+
+            string file = Path.Combine(_folder, $"{order}.json");
+            SaveFile.Write(file, map, campaign.State);
+            Campaign loaded = SaveFile.Load(file, Content).Campaign;
+            Assert.Equal(EarnedIn(loaded), EarnedIn(campaign));
+        }
+
+        int[] EarnedIn(Campaign campaign) =>
+        [
+            campaign.NetIncomeOnceBuilt(0),
+            campaign.NetIncomeOnceBuilt(1),
+            .. campaign.State.Sites.Where(site => site.Owner != Player.Nobody).SelectMany(site => buildings.Select(building => campaign.NetIncomeOnceBuilt(site, building))),
+        ];
+    }
+
     private static GameContent WithOpponent(Func<OpponentRules, OpponentRules> change) =>
         Content with { Rules = Content.Rules with { Opponent = change(Content.Rules.Opponent) } };
 

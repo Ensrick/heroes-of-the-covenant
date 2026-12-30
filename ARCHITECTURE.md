@@ -61,9 +61,9 @@ counts the parts of a squad to make sure of it.
 A computer player decides about one order at a time, with a new `PlayerView` for each, so it never acts on something that
 is no longer true. In a large world that is a few hundred orders in a turn, and from one to the next almost nothing
 changes. So whatever takes long is kept with everything that it depends on, and used again only while all of that is
-the same: ways over the map and hopes for undiscovered towns in the `Findings` of a campaign, and what follows from the
-content alone, like the way to a building, beside the `GameContent`. That makes the turns shorter and never changes a
-decision: `SameDiceTests` plays whole campaigns to make sure of it.
+the same: ways over the map, hopes for undiscovered towns and what a building would earn in the `Findings` of a campaign,
+and what follows from the content alone, like the way to a building, beside the `GameContent`. That makes the turns
+shorter and never changes a decision: `SameDiceTests` plays whole campaigns to make sure of it.
 
 ## How the world is drawn
 
